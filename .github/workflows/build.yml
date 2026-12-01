@@ -41,6 +41,14 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ runner.temp }}/zeus_release.p12
 
+      - name: Inject Telegram API Credentials
+        env:
+          TG_APP_ID: ${{ secrets.TG_APP_ID }}
+          TG_APP_HASH: ${{ secrets.TG_APP_HASH }}
+        run: |
+          sed -i "s/public static int APP_ID = 0;/public static int APP_ID = ${TG_APP_ID};/" TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+          sed -i "s/public static String APP_HASH = \"\";/public static String APP_HASH = \"${TG_APP_HASH}\";/" TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+
       - name: Build 64-bit R8 Release APK
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/zeus_release.p12
