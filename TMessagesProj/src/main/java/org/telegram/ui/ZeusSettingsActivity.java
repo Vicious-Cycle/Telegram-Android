@@ -6,6 +6,8 @@ import android.widget.FrameLayout;
 
 import org.telegram.messenger.R;
 import org.telegram.messenger.ZeusConfig;
+import org.telegram.messenger.zeus.plugins.ZeusPlugin;
+import org.telegram.messenger.zeus.plugins.ZeusPluginManager;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -17,6 +19,7 @@ import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalRecyclerView;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class ZeusSettingsActivity extends BaseFragment {
 
@@ -36,6 +39,7 @@ public class ZeusSettingsActivity extends BaseFragment {
     private static final int ID_CLEAR_TRACKERS = 14;
     private static final int ID_RESET_DEFAULTS = 15;
     private static final int ID_ANTI_DELETE_CHAT = 16;
+    private static final int ID_PLUGIN_BASE = 1000;
 
     private UniversalRecyclerView listView;
 
@@ -113,6 +117,14 @@ public class ZeusSettingsActivity extends BaseFragment {
         items.add(UItem.asCheck(ID_HIDE_STORIES, "مخفی کردن نوار استوری‌ها").setChecked(ZeusConfig.hideStories));
         items.add(UItem.asCheck(ID_HIDE_SPONSORED, "حذف پیام‌های تبلیغاتی کانال‌ها").setChecked(ZeusConfig.hideSponsored));
 
+        items.add(UItem.asHeader("پلاگین‌های داخلی (Plugins)"));
+        ZeusPluginManager pm = ZeusPluginManager.getInstance();
+        List<ZeusPlugin> plugins = pm.getPlugins();
+        for (int i = 0; i < plugins.size(); i++) {
+            ZeusPlugin plugin = plugins.get(i);
+            items.add(UItem.asCheck(ID_PLUGIN_BASE + i, plugin.getName() + " (v" + plugin.getVersion() + ")").setChecked(pm.isEnabled(plugin)));
+        }
+
         items.add(UItem.asHeader("مدیریت داده‌ها"));
         items.add(UItem.asButton(ID_CLEAR_TRACKERS, R.drawable.msg_delete, "پاکسازی تاریخچه ضدحذف، ادیت و پروفایل‌ها"));
         items.add(UItem.asButton(ID_RESET_DEFAULTS, R.drawable.msg_reset, "بازگردانی تنظیمات پیش‌فرض زئوس").red());
@@ -120,6 +132,17 @@ public class ZeusSettingsActivity extends BaseFragment {
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
+        if (item.id >= ID_PLUGIN_BASE) {
+            int index = item.id - ID_PLUGIN_BASE;
+            ZeusPluginManager pm = ZeusPluginManager.getInstance();
+            List<ZeusPlugin> plugins = pm.getPlugins();
+            if (index >= 0 && index < plugins.size()) {
+                ZeusPlugin plugin = plugins.get(index);
+                pm.setEnabled(currentAccount, plugin, !pm.isEnabled(plugin));
+                listView.adapter.update(true);
+            }
+            return;
+        }
         switch (item.id) {
             case ID_GHOST_MODE: ZeusConfig.toggleGhostMode(); break;
             case ID_GHOST_STORIES: ZeusConfig.toggleGhostStories(); break;

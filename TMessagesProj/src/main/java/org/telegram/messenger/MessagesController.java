@@ -22350,6 +22350,12 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
         getNotificationCenter().postNotificationName(NotificationCenter.didReceiveNewMessages, dialogId, messages, scheduled, mode);
+        if (!scheduled && messages != null) {
+            org.telegram.messenger.zeus.plugins.ZeusPluginManager pm = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance();
+            for (int i = 0; i < messages.size(); i++) {
+                pm.dispatchNewMessage(currentAccount, messages.get(i));
+            }
+        }
 
         if (lastMessage == null || scheduled) {
             return false;

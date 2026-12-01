@@ -4442,6 +4442,13 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
         String message = sendMessageParams.message;
+        long peer = sendMessageParams.peer;
+        if (message != null) {
+            message = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchOutgoingText(currentAccount, peer, message);
+            if (message == null) {
+                return;
+            }
+        }
         String caption = sendMessageParams.caption;
         TLRPC.MessageMedia location = sendMessageParams.location;
         TLRPC.TL_photo photo = sendMessageParams.photo;
@@ -4452,7 +4459,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         TLRPC.TL_messageMediaPoll poll = sendMessageParams.poll;
         TLRPC.TL_messageMediaToDo todo = sendMessageParams.todo;
         TLRPC.TL_messageMediaInvoice invoice = sendMessageParams.invoice;
-        long peer = sendMessageParams.peer;
         if (ZeusConfig.ghostMode && peer > 0) {
             ZeusConfig.allowReadOnce = true;
             try {
