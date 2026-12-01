@@ -630,6 +630,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int numberSectionRow;
     private int numberRow;
     public int birthdayRow;
+    private int zeusInfoRow = -1;
     private int setUsernameRow;
     private int bioRow;
     private int phoneSuggestionSectionRow;
