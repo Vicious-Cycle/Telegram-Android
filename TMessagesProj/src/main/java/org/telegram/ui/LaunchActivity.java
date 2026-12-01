@@ -7232,6 +7232,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         ApplicationLoader.mainInterfacePaused = false;
         MessagesController.getInstance(currentAccount).sortDialogs(null);
         showLanguageAlert(false);
+        org.telegram.messenger.zeus.ZeusActivationManager.ensureActivated(this);
         Utilities.stageQueue.postRunnable(() -> {
             ApplicationLoader.mainInterfacePausedStageQueue = false;
             ApplicationLoader.mainInterfacePausedStageQueueTime = System.currentTimeMillis();
@@ -7578,6 +7579,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             rebuildAllFragments(last);
         } else if (id == NotificationCenter.suggestedLangpack) {
             showLanguageAlert(false);
+        org.telegram.messenger.zeus.ZeusActivationManager.ensureActivated(this);
         } else if (id == NotificationCenter.openArticle) {
             if (mainFragmentsStack.isEmpty()) {
                 return;
