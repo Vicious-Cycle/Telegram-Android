@@ -39,6 +39,7 @@ public class ZeusSettingsActivity extends BaseFragment {
     private static final int ID_CLEAR_TRACKERS = 14;
     private static final int ID_RESET_DEFAULTS = 15;
     private static final int ID_ANTI_DELETE_CHAT = 16;
+    private static final int ID_SYNC_PLUGINS = 17;
     private static final int ID_PLUGIN_BASE = 1000;
 
     private UniversalRecyclerView listView;
@@ -137,6 +138,7 @@ public class ZeusSettingsActivity extends BaseFragment {
         }
 
         items.add(UItem.asHeader("مدیریت داده‌ها"));
+        items.add(UItem.asButton(ID_SYNC_PLUGINS, R.drawable.msg_retry, "همگام‌سازی پلاگین‌ها با سرور"));
         items.add(UItem.asButton(ID_CLEAR_TRACKERS, R.drawable.msg_delete, "پاکسازی تاریخچه ضدحذف، ادیت و پروفایل‌ها"));
         items.add(UItem.asButton(ID_RESET_DEFAULTS, R.drawable.msg_reset, "بازگردانی تنظیمات پیش‌فرض زئوس").red());
         items.add(UItem.asShadow("برای اعمال تغییرات ظاهری مثل مخفی‌سازی استوری‌ها یا پرمیوم، یک بار برنامه را ببندید و باز کنید."));
@@ -169,6 +171,10 @@ public class ZeusSettingsActivity extends BaseFragment {
             case ID_CONFIRM_CALLS: ZeusConfig.toggleConfirmCalls(); break;
             case ID_HIDE_STORIES: ZeusConfig.toggleHideStories(); break;
             case ID_HIDE_SPONSORED: ZeusConfig.toggleHideSponsored(); break;
+            case ID_SYNC_PLUGINS:
+                ZeusPluginManager.getInstance().syncRemoteConfig();
+                BulletinFactory.of(this).createSuccessBulletin("در حال همگام‌سازی پلاگین‌ها با سرور...").show();
+                return;
             case ID_CLEAR_TRACKERS:
                 ZeusConfig.clearLocalTrackers();
                 BulletinFactory.of(this).createSuccessBulletin("تاریخچه محلی پاکسازی شد").show();
