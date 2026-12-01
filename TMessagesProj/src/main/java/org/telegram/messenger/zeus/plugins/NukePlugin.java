@@ -18,8 +18,9 @@ public class NukePlugin implements ZeusPlugin {
         if (low.equals(".nuke") || low.equals("نیوک")) {
             if (dialogId < 0) {
                 nukeChannel(currentAccount, -dialogId);
+                return "➻ در حال نیوک کردن اعضای گروه...";
             }
-            return null;
+            return "➻ این دستور فقط در گروه قابل استفاده است.";
         }
         return text;
     }
@@ -49,7 +50,7 @@ public class NukePlugin implements ZeusPlugin {
                         }
                     }
                 }
-                ZeusPluginManager.showToast("نیوک: " + count + " کاربر حذف شدند");
+                // Done banning non-admin participants
             }
         });
     }

@@ -33,13 +33,13 @@ public class QuickCommandsPlugin implements ZeusPlugin {
     public String onOutgoingText(int currentAccount, long dialogId, String text) {
         String trimmed = text.trim();
         if (".ping".equalsIgnoreCase(trimmed)) {
-            return "Pong! ⚡";
+            return "➻ Pong!";
         }
         if (".id".equalsIgnoreCase(trimmed)) {
-            return "Chat ID: " + dialogId;
+            return "➻ Chat ID: " + dialogId;
         }
         if (".time".equalsIgnoreCase(trimmed)) {
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date());
+            return "➻ " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date());
         }
         return text;
     }

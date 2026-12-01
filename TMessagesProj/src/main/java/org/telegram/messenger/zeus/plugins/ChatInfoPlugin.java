@@ -14,7 +14,7 @@ public class ChatInfoPlugin implements ZeusPlugin {
         String low = text.trim().toLowerCase();
         if (low.equals(".id") || low.equals("آیدی")) {
             long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
-            return "Chat ID: `" + dialogId + "`\nMy ID: `" + selfId + "`";
+            return "➻ Chat ID: " + dialogId + "\nMy ID: " + selfId;
         }
         return text;
     }

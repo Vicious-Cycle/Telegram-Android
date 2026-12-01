@@ -19,9 +19,10 @@ public class SpamPlugin implements ZeusPlugin {
                     for (int i = 0; i < count; i++) {
                         ZeusPluginManager.sendText(currentAccount, dialogId, msg);
                     }
+                    return "➻ ارسال " + count + " پیام انجام شد.";
                 } catch (NumberFormatException ignored) {}
             }
-            return null;
+            return "➻ فرمت صحیح: .spam <تعداد> <متن>";
         }
         return text;
     }

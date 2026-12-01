@@ -1,5 +1,6 @@
 package org.telegram.messenger.zeus.plugins;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessagesController;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
@@ -79,7 +80,9 @@ public class PurgePlugin implements ZeusPlugin {
                     MessagesController.getInstance(currentAccount).deleteMessages(ids, null, null, dialogId, 0, true, 0);
                 }
                 if (left > 0 && msgs.messages.size() >= CHUNK_SIZE && minId != Integer.MAX_VALUE && minId > 1) {
-                    purgeOwnMessages(currentAccount, dialogId, left, minId);
+                    final int nextLeft = left;
+                    final int nextOffset = minId;
+                    AndroidUtilities.runOnUIThread(() -> purgeOwnMessages(currentAccount, dialogId, nextLeft, nextOffset), 250);
                 }
             }
         });

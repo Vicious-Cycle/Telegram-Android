@@ -16,8 +16,7 @@ public class AutoReplyPlugin implements ZeusPlugin {
         String t = text.trim();
         if (t.toLowerCase().startsWith(".autoreply ")) {
             replyMessage = t.substring(11).trim();
-            ZeusPluginManager.showToast("متن پاسخ خودکار ذخیره شد");
-            return null;
+            return "➻ متن پاسخ خودکار ذخیره شد.";
         }
         return text;
     }
