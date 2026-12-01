@@ -299,9 +299,9 @@ public class ZeusConfig {
                 String path = src.getAbsolutePath();
                 AndroidUtilities.runOnUIThread(() -> {
                     if (isVideo) {
-                        SendMessagesHelper.prepareSendingVideo(AccountInstance.getInstance(currentAccount), path, null, null, null, null, null, selfId, null, null, null, null, 0, null, false, false, false, false, 0, null, 0, 0, null, null);
+                        SendMessagesHelper.prepareSendingVideo(AccountInstance.getInstance(currentAccount), path, null, null, null, selfId, null, null, null, null, null, 0, null, true, 0, 0, false, false, null, null, 0, 0);
                     } else {
-                        SendMessagesHelper.prepareSendingPhoto(AccountInstance.getInstance(currentAccount), path, null, selfId, null, null, null, null, null, null, 0, null, 0, 0, null, null);
+                        SendMessagesHelper.prepareSendingPhoto(AccountInstance.getInstance(currentAccount), path, null, selfId, null, null, null, null, null, null, null, 0, null, true, 0, 0, null);
                     }
                 });
             }
