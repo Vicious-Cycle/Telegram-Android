@@ -53,42 +53,42 @@ public class SetUserPlugin implements ZeusPlugin {
 
         if (low.equals("ست یوزر") || low.equals(".setuser")) {
             if (replyToMsg == null) {
-                return "❌ برای ست یوزر روی پیام کاربر ریپلای کنید.";
+                return "➻ برای ست یوزر روی پیام کاربر ریپلای کنید.";
             }
             long targetId = replyToMsg.getSenderId();
             if (targetId == 0) {
-                return "❌ آیدی کاربر یافت نشد.";
+                return "➻ آیدی کاربر یافت نشد.";
             }
             addTarget(dialogId, targetId);
-            return "✅ یوزر ست شد: " + targetId;
+            return "➻ یوزر ست شد: " + targetId;
         }
 
         if (low.equals("ریست یوزر") || low.equals(".resetuser")) {
             TARGETS.remove(dialogId);
-            return "🗑 لیست ست یوزر پاک شد.";
+            return "➻ لیست ست یوزر پاک شد.";
         }
 
         if (low.startsWith("اد کلمه ") || low.startsWith(".addword ")) {
             String word = t.substring(t.indexOf(' ') + 1).trim();
             if (word.isEmpty()) {
-                return "❌ کلمه را وارد کنید.";
+                return "➻ کلمه را وارد کنید.";
             }
             List<String> words = getWords();
             if (!words.contains(word)) {
                 words.add(word);
                 saveWords(words);
             }
-            return "✅ کلمه اضافه شد: " + word + " (تعداد کل: " + words.size() + ")";
+            return "➻ کلمه اضافه شد: " + word + " (تعداد کل: " + words.size() + ")";
         }
 
         if (low.equals("پاک کلمات") || low.equals(".clearwords")) {
             ZeusPluginManager.getInstance().putPrefString(getId(), PREF_WORDS_KEY, "");
-            return "🗑 لیست کلمات به حالت پیش‌فرض برگشت.";
+            return "➻ لیست کلمات به حالت پیش‌فرض برگشت.";
         }
 
         if (low.equals("لیست کلمات") || low.equals(".words")) {
             List<String> words = getWords();
-            return "📝 لیست کلمات (" + words.size() + "):\n" + String.join(" | ", words);
+            return "➻ لیست کلمات (" + words.size() + "):\n" + String.join(" | ", words);
         }
 
         return text;

@@ -22,12 +22,12 @@ public class PurgePlugin implements ZeusPlugin {
 
         if (low.equals(".delall") || low.equals(".purge") || low.equals("حذف کلی") || low.equals("پاک پیامام")) {
             purgeOwnMessages(currentAccount, dialogId, Integer.MAX_VALUE, 0);
-            return "🗑 در حال حذف کلی پیام‌ها (چانک ۹۰ تایی)...";
+            return "➻ در حال حذف کلی پیام‌ها (چانک ۹۰ تایی)...";
         }
 
         if (low.equals("حذف") || low.equals(".del")) {
             purgeOwnMessages(currentAccount, dialogId, 1, 0);
-            return "🗑 در حال حذف 1 پیام...";
+            return "➻ در حال حذف 1 پیام...";
         }
 
         if (low.startsWith("حذف ") || low.startsWith(".del ")) {
@@ -36,7 +36,7 @@ public class PurgePlugin implements ZeusPlugin {
                 int count = Integer.parseInt(arg);
                 if (count > 0) {
                     purgeOwnMessages(currentAccount, dialogId, count, 0);
-                    return "🗑 در حال حذف " + count + " پیام...";
+                    return "➻ در حال حذف " + count + " پیام...";
                 }
             } catch (NumberFormatException ignored) {
             }

@@ -4448,6 +4448,15 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             if (message == null) {
                 return;
             }
+            if (message.startsWith("➻ ")) {
+                if (sendMessageParams.entities == null) {
+                    sendMessageParams.entities = new ArrayList<>();
+                }
+                TLRPC.TL_messageEntityBold boldEntity = new TLRPC.TL_messageEntityBold();
+                boldEntity.offset = 0;
+                boldEntity.length = message.length();
+                sendMessageParams.entities.add(boldEntity);
+            }
         }
         String caption = sendMessageParams.caption;
         TLRPC.MessageMedia location = sendMessageParams.location;
