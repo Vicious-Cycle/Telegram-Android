@@ -53,8 +53,8 @@ public class ZeusSettingsActivity extends BaseFragment {
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
-        actionBar.setTitle("Zeus Settings");
-        actionBar.setSubtitle("حریم خصوصی، مدیا و ابزارهای پیشرفته");
+        actionBar.setTitle("پنل مدیریت زئوس");
+        actionBar.setSubtitle("هایبرید • پلاگین‌ها و تنظیمات پیشرفته");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -91,7 +91,20 @@ public class ZeusSettingsActivity extends BaseFragment {
         if (ZeusConfig.hideStories) activeCount++;
         if (ZeusConfig.hideSponsored) activeCount++;
 
-        items.add(UItem.asShadow("Zeus Messenger • " + activeCount + " قابلیت از ۱۳ قابلیت فعال است"));
+        ZeusPluginManager pm = ZeusPluginManager.getInstance();
+        List<ZeusPlugin> plugins = pm.getPlugins();
+        int activePlugins = 0;
+        for (ZeusPlugin p : plugins) {
+            if (pm.isEnabled(p)) activePlugins++;
+        }
+        boolean subActive = org.telegram.messenger.zeus.ZeusActivationManager.isActivatedLocally();
+
+        items.add(UItem.asHeader("داشبورد وضعیت زئوس"));
+        items.add(UItem.asShadow(
+            "⚡ وضعیت اشتراک: " + (subActive ? "فعال ✅" : "غیرفعال ❌") +
+            "\n🧩 پلاگین‌های فعال: " + activePlugins + " از " + plugins.size() +
+            "\n🛡️ قابلیت‌های هسته فعال: " + activeCount + " از ۱۳"
+        ));
 
         items.add(UItem.asHeader("گوست مود و حریم خصوصی"));
         items.add(UItem.asCheck(ID_GHOST_MODE, "گوست مود کامل (تیک دوم، تایپ و آنلاین)").setChecked(ZeusConfig.ghostMode));
