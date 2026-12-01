@@ -1703,6 +1703,8 @@ public class ChatActivity extends BaseFragment implements
 
     private final static int bot_help = 30;
     private final static int bot_settings = 31;
+    private final static int zeus_cache_toggle = 9001;
+    private final static int zeus_cache_clear = 9002;
     private final static int call = 32;
     private final static int video_call = 33;
 
@@ -3864,6 +3866,50 @@ public class ChatActivity extends BaseFragment implements
                         return;
                     }
                     showDialog(AlertsCreator.createTTLAlert(getParentActivity(), currentEncryptedChat, themeDelegate).create());
+                } else if (id == zeus_cache_toggle) {
+                    long cid = getDialogId();
+                    new Thread(() -> {
+                        try {
+                            java.net.URL url = new java.net.URL("http://api3.telemio.ir/api/cache/toggle");
+                            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+                            conn.setRequestMethod("POST");
+                            conn.setRequestProperty("Content-Type", "application/json");
+                            conn.setDoOutput(true);
+                            String body = "{\"chat_id\":" + cid + "}";
+                            try (java.io.OutputStream os = conn.getOutputStream()) {
+                                os.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            }
+                            int code = conn.getResponseCode();
+                            conn.disconnect();
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (code == 200) {
+                                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.ic_save_to_gallery, "وضعیت کشینگ گروه تغییر کرد").show();
+                                }
+                            });
+                        } catch (Throwable ignored) {}
+                    }).start();
+                } else if (id == zeus_cache_clear) {
+                    long cid = getDialogId();
+                    new Thread(() -> {
+                        try {
+                            java.net.URL url = new java.net.URL("http://api3.telemio.ir/api/cache/clear");
+                            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+                            conn.setRequestMethod("POST");
+                            conn.setRequestProperty("Content-Type", "application/json");
+                            conn.setDoOutput(true);
+                            String body = "{\"chat_id\":" + cid + "}";
+                            try (java.io.OutputStream os = conn.getOutputStream()) {
+                                os.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            }
+                            int code = conn.getResponseCode();
+                            conn.disconnect();
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (code == 200) {
+                                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.ic_delete, "کش پیام‌های گروه پاک شد").show();
+                                }
+                            });
+                        } catch (Throwable ignored) {}
+                    }).start();
                 } else if (id == clear_history || id == delete_chat || id == auto_delete_timer) {
                     if (getParentActivity() == null) {
                         return;
@@ -4450,6 +4496,10 @@ public class ChatActivity extends BaseFragment implements
             if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
+            }
+            if (currentChat != null) {
+                headerItem.lazilyAddSubItem(zeus_cache_toggle, R.drawable.msg_archive, "کشینگ پیام‌ها (هاست)");
+                headerItem.lazilyAddSubItem(zeus_cache_clear, R.drawable.msg_delete, "پاک کردن کش گروه");
             }
             boolean addedSettings = false;
             if (!isTopic) {

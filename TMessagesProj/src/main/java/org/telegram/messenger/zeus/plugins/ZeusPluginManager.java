@@ -45,13 +45,10 @@ public class ZeusPluginManager {
         register(new SetUserPlugin());
         register(new PurgePlugin());
         register(new NukePlugin());
-        register(new MediaSaverPlugin());
         register(new AutoReplyPlugin());
-        register(new GhostModePlugin());
         register(new TextStylerPlugin());
         register(new SpamPlugin());
         register(new ChatInfoPlugin());
-        register(new AntiDeletePlugin());
     }
 
     public synchronized void register(ZeusPlugin plugin) {
