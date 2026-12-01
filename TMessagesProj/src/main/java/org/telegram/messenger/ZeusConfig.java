@@ -30,6 +30,7 @@ public class ZeusConfig {
     private static final int MAX_EDITS_PERSISTED = 500;
 
     public static boolean ghostMode = false;
+    public static volatile boolean allowReadOnce = false;
     public static boolean ghostStories = true;
     public static boolean ghostVoice = true;
     public static boolean saveTimedMedia = true;

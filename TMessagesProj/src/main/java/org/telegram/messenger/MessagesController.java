@@ -14877,7 +14877,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
-        if (ZeusConfig.ghostMode) {
+        if (ZeusConfig.ghostMode && !ZeusConfig.allowReadOnce) {
             return;
         }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
@@ -14996,7 +14996,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
-        if (ZeusConfig.ghostMode) {
+        if (ZeusConfig.ghostMode && !ZeusConfig.allowReadOnce) {
             return;
         }
         boolean createReadTask;

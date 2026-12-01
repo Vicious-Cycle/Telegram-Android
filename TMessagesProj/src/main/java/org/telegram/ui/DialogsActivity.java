@@ -3370,19 +3370,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
-            final ActionBarMenuItem zeusGhostItem = menu.addItem(998, new ColorDrawable(Color.TRANSPARENT));
-            final TextView zeusGhostBadge = new TextView(context);
-            zeusGhostBadge.setText(org.telegram.messenger.ZeusConfig.ghostMode ? "👻 ON" : "👻 OFF");
-            zeusGhostBadge.setTextSize(12);
-            zeusGhostBadge.setTextColor(org.telegram.messenger.ZeusConfig.ghostMode ? 0xFF4ADE80 : Theme.getColor(Theme.key_actionBarDefaultIcon));
-            zeusGhostBadge.setGravity(Gravity.CENTER);
-            zeusGhostBadge.setPadding(dp(8), dp(4), dp(8), dp(4));
-            zeusGhostItem.addView(zeusGhostBadge, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT));
+            final ActionBarMenuItem zeusGhostItem = menu.addItem(998, R.drawable.msg_secret);
+            zeusGhostItem.setIconColor(org.telegram.messenger.ZeusConfig.ghostMode ? 0xFF4ADE80 : Theme.getColor(Theme.key_actionBarDefaultIcon));
+            zeusGhostItem.setContentDescription("حالت روح");
             zeusGhostItem.setOnClickListener(v -> {
                 org.telegram.messenger.ZeusConfig.toggleGhostMode();
                 boolean on = org.telegram.messenger.ZeusConfig.ghostMode;
-                zeusGhostBadge.setText(on ? "👻 ON" : "👻 OFF");
-                zeusGhostBadge.setTextColor(on ? 0xFF4ADE80 : Theme.getColor(Theme.key_actionBarDefaultIcon));
+                zeusGhostItem.setIconColor(on ? 0xFF4ADE80 : Theme.getColor(Theme.key_actionBarDefaultIcon));
                 BulletinFactory.of(DialogsActivity.this).createSuccessBulletin(on ? "گوست مود فعال شد" : "گوست مود خاموش شد").show();
             });
             optionsItem = menu.addItem(4, R.drawable.ic_ab_other);

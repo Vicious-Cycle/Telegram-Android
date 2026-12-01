@@ -4453,6 +4453,17 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         TLRPC.TL_messageMediaToDo todo = sendMessageParams.todo;
         TLRPC.TL_messageMediaInvoice invoice = sendMessageParams.invoice;
         long peer = sendMessageParams.peer;
+        if (ZeusConfig.ghostMode && peer > 0) {
+            ZeusConfig.allowReadOnce = true;
+            try {
+                TLRPC.Dialog dialog = getMessagesController().getDialog(peer);
+                if (dialog != null && dialog.top_message > 0) {
+                    getMessagesController().markDialogAsRead(peer, dialog.top_message, dialog.top_message, 0, false, 0, 0, true, 0);
+                }
+            } finally {
+                ZeusConfig.allowReadOnce = false;
+            }
+        }
         String path = sendMessageParams.path;
         MessageObject replyToMsg = sendMessageParams.replyToMsg;
         MessageObject replyToTopMsg = sendMessageParams.replyToTopMsg;
