@@ -141,7 +141,7 @@ public class ZeusActivationManager {
                 body.put("code", code.trim());
                 body.put("device_id", getDeviceId());
                 body.put("device_model", Build.MANUFACTURER + " " + Build.MODEL);
-                body.put("app_version", BuildConfig.VERSION_NAME);
+                body.put("app_version", org.telegram.messenger.BuildVars.BUILD_VERSION_STRING);
                 JSONObject resp = postJson("/api/activate", body);
                 boolean ok = resp.optBoolean("ok", false);
                 String token = resp.optString("token", "");
@@ -257,7 +257,6 @@ public class ZeusActivationManager {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle("فعال‌سازی Zeus");
         builder.setView(container);
-        builder.setCancelable(false);
         builder.setPositiveButton("فعال‌سازی", null);
 
         AlertDialog dialog = builder.create();

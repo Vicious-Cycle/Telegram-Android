@@ -131,8 +131,6 @@ public class ZeusSettingsActivity extends BaseFragment {
         items.add(UItem.asCheck(ID_HIDE_SPONSORED, "حذف پیام‌های تبلیغاتی کانال‌ها").setChecked(ZeusConfig.hideSponsored));
 
         items.add(UItem.asHeader("پلاگین‌های داخلی (Plugins)"));
-        ZeusPluginManager pm = ZeusPluginManager.getInstance();
-        List<ZeusPlugin> plugins = pm.getPlugins();
         for (int i = 0; i < plugins.size(); i++) {
             ZeusPlugin plugin = plugins.get(i);
             items.add(UItem.asCheck(ID_PLUGIN_BASE + i, plugin.getName() + " (v" + plugin.getVersion() + ")").setChecked(pm.isEnabled(plugin)));
