@@ -19867,6 +19867,12 @@ public class MessagesController extends BaseController implements NotificationCe
 
                 ImageLoader.saveMessageThumbs(message);
                 AndroidUtilities.runOnUIThread(() -> {
+                    if (ZeusConfig.saveEditHistory) {
+                        MessageObject prevObj = dialogMessagesByIds.get(message.id);
+                        if (prevObj != null && prevObj.getDialogId() == message.dialog_id && prevObj.messageOwner != null) {
+                            ZeusConfig.recordEdit(message.dialog_id, message.id, prevObj.messageOwner.message, message.message);
+                        }
+                    }
                     getSendMessagesHelper().onMessageEdited(message);
                     if (!message.out && message.dialog_id == 777000
                             && message.action instanceof TLRPC.TL_messageActionWalletTonConnectRequest) {

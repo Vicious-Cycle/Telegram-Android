@@ -10849,6 +10849,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         numberSectionRow = -1;
         numberRow = -1;
         birthdayRow = -1;
+        zeusInfoRow = -1;
         setUsernameRow = -1;
         bioRow = -1;
         channelRow = -1;
@@ -11130,6 +11131,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 if (isBot && user != null && user.bot_has_main_app) {
                     botAppRow = rowCount++;
+                }
+                if (ZeusConfig.showProfileDetails) {
+                    zeusInfoRow = rowCount++;
                 }
                 infoEndRow = rowCount - 1;
                 infoSectionRow = rowCount++;

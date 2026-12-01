@@ -263,6 +263,7 @@ public class ZeusConfig {
                 values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
                 String baseDir = isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES;
                 values.put(MediaStore.MediaColumns.RELATIVE_PATH, baseDir + "/Zeus Messenger");
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
                 Uri collection = isVideo ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
                 Uri uri = context.getContentResolver().insert(collection, values);
                 if (uri == null) return 0;
@@ -274,8 +275,11 @@ public class ZeusConfig {
                         out.write(buf, 0, len);
                     }
                 }
+                values.clear();
+                values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                context.getContentResolver().update(uri, values, null, null);
             } else {
-                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Zeus Messenger");
+                File dir = new File(Environment.getExternalStoragePublicDirectory(isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES), "Zeus Messenger");
                 if (!dir.exists()) dir.mkdirs();
                 File outFile = new File(dir, fileName);
                 try (InputStream in = new FileInputStream(src); OutputStream out = new FileOutputStream(outFile)) {
@@ -286,6 +290,19 @@ public class ZeusConfig {
                     }
                 }
                 AndroidUtilities.addMediaToGallery(outFile.getAbsolutePath());
+            }
+
+            // Also save a copy to Saved Messages
+            long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+            if (selfId != 0) {
+                String path = src.getAbsolutePath();
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (isVideo) {
+                        SendMessagesHelper.prepareSendingVideo(AccountInstance.getInstance(currentAccount), path, null, null, null, null, null, selfId, null, null, null, null, 0, null, false, false, false, false, 0, null, 0, 0, null, null);
+                    } else {
+                        SendMessagesHelper.prepareSendingPhoto(AccountInstance.getInstance(currentAccount), path, null, selfId, null, null, null, null, null, null, 0, null, 0, 0, null, null);
+                    }
+                });
             }
             return 1;
         } catch (Exception e) {

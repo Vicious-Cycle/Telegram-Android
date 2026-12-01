@@ -19016,6 +19016,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     setDrawableBounds(drawable, sideStartX + dp(4), sideStartY + dp(34));
                     drawable.draw(canvas);
                 }
+            } else if (org.telegram.messenger.ZeusConfig.saveTimedMedia && currentMessageObject != null && currentMessageObject.isSecretMedia()) {
+                final int scx = (int) (sideStartX + dp(16)), scy = (int) (sideStartY + dp(16));
+                Drawable drawable = getContext().getResources().getDrawable(R.drawable.msg_download).mutate();
+                drawable.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_serviceText), PorterDuff.Mode.MULTIPLY));
+                final int shw = drawable.getIntrinsicWidth() / 2, shh = drawable.getIntrinsicHeight() / 2;
+                drawable.setBounds(scx - shw, scy - shh, scx + shw, scy + shh);
+                drawable.draw(canvas);
             } else {
                 final int scx = (int) (sideStartX + dp(16)), scy = (int) (sideStartY + dp(16));
                 Drawable drawable = getThemedDrawable(Theme.key_drawable_shareIcon);
