@@ -1,0 +1,3 @@
+حذف‌شده‌ها (باید از ریپو پاک بشن):
+TMessagesProj/src/main/java/org/telegram/messenger/ZeusPluginManager.java
+TMessagesProj/src/main/java/org/telegram/ui/ZeusPluginsActivity.java
