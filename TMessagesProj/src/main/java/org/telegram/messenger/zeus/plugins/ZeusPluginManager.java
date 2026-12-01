@@ -27,6 +27,7 @@ public class ZeusPluginManager {
     private ZeusPluginManager() {
         prefs = ApplicationLoader.applicationContext.getSharedPreferences("zeus_plugins", Context.MODE_PRIVATE);
         registerBuiltInPlugins();
+        syncRemoteConfig();
     }
 
     public static ZeusPluginManager getInstance() {
@@ -67,7 +68,51 @@ public class ZeusPluginManager {
 
     public boolean isEnabled(ZeusPlugin plugin) {
         if (plugin == null) return false;
+        if (prefs.getBoolean("remote_disabled_" + plugin.getId(), false)) {
+            return false;
+        }
         return prefs.getBoolean("enabled_" + plugin.getId(), plugin.isEnabledByDefault());
+    }
+
+    public void syncRemoteConfig() {
+        new Thread(() -> {
+            try {
+                java.net.URL url = new java.net.URL("https://api3.telemio.ir/api/plugins/config");
+                java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(5000);
+                if (conn.getResponseCode() == 200) {
+                    java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        sb.append(line);
+                    }
+                    reader.close();
+                    org.json.JSONObject root = new org.json.JSONObject(sb.toString());
+                    org.json.JSONObject pluginsObj = root.optJSONObject("plugins");
+                    if (pluginsObj != null) {
+                        SharedPreferences.Editor editor = prefs.edit();
+                        java.util.Iterator<String> keys = pluginsObj.keys();
+                        while (keys.hasNext()) {
+                            String pid = keys.next();
+                            org.json.JSONObject item = pluginsObj.optJSONObject(pid);
+                            if (item != null) {
+                                boolean enabled = item.optBoolean("enabled", true);
+                                String mode = item.optString("mode", "local");
+                                boolean remoteDisabled = !enabled || !"local".equals(mode);
+                                editor.putBoolean("remote_disabled_" + pid, remoteDisabled);
+                            }
+                        }
+                        editor.apply();
+                    }
+                }
+                conn.disconnect();
+            } catch (Throwable t) {
+                FileLog.e("ZeusPluginManager syncRemoteConfig error", t);
+            }
+        }).start();
     }
 
     public void setEnabled(int currentAccount, ZeusPlugin plugin, boolean enabled) {
