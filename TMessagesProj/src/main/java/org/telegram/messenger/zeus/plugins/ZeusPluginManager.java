@@ -8,7 +8,10 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.SendMessagesHelper;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLRPC;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -162,6 +165,68 @@ public class ZeusPluginManager {
             }
         }
         return current;
+    }
+
+    public void dispatchMessageSent(int currentAccount, long dialogId, int msgId, String text, MessageObject replyToMsg) {
+        if (text == null || msgId <= 0) return;
+        String current = text;
+        for (ZeusPlugin plugin : getPlugins()) {
+            if (!isEnabled(plugin)) continue;
+            try {
+                String res = plugin.onMessageSent(currentAccount, dialogId, msgId, current, replyToMsg);
+                if (res != null && !res.equals(current)) {
+                    current = res;
+                }
+            } catch (Throwable t) {
+                FileLog.e("ZeusPlugin onMessageSent error: " + plugin.getId(), t);
+            }
+        }
+        if (!current.equals(text)) {
+            editMessageText(currentAccount, dialogId, msgId, current);
+            scheduleDeleteMessage(currentAccount, dialogId, msgId, 3500L);
+        }
+    }
+
+    public static void editMessageText(int currentAccount, long dialogId, int msgId, String newText) {
+        if (newText == null || msgId <= 0) return;
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                TLRPC.TL_messages_editMessage req = new TLRPC.TL_messages_editMessage();
+                req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
+                req.id = msgId;
+                req.message = newText;
+                req.flags |= 2048;
+                req.no_webpage = true;
+                if (newText.startsWith("➻ ")) {
+                    req.entities = new ArrayList<>();
+                    TLRPC.TL_messageEntityBold boldEntity = new TLRPC.TL_messageEntityBold();
+                    boldEntity.offset = 0;
+                    boldEntity.length = newText.length();
+                    req.entities.add(boldEntity);
+                    req.flags |= 8;
+                }
+                ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
+                    if (error == null && response instanceof TLRPC.Updates) {
+                        MessagesController.getInstance(currentAccount).processUpdates((TLRPC.Updates) response, false);
+                    }
+                });
+            } catch (Throwable t) {
+                FileLog.e("ZeusPluginManager editMessageText error", t);
+            }
+        });
+    }
+
+    public static void scheduleDeleteMessage(int currentAccount, long dialogId, int msgId, long delayMs) {
+        if (msgId <= 0) return;
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                ArrayList<Integer> ids = new ArrayList<>(1);
+                ids.add(msgId);
+                MessagesController.getInstance(currentAccount).deleteMessages(ids, null, null, dialogId, 0, true, 0);
+            } catch (Throwable t) {
+                FileLog.e("ZeusPluginManager scheduleDeleteMessage error", t);
+            }
+        }, delayMs);
     }
 
     public void dispatchChatOpened(int currentAccount, long dialogId) {

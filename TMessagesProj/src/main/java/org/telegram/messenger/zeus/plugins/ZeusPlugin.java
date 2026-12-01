@@ -63,6 +63,15 @@ public interface ZeusPlugin {
         return onOutgoingText(currentAccount, dialogId, text);
     }
 
+    /**
+     * Called after an outgoing text message is confirmed sent by the server.
+     *
+     * @return New text to edit the sent message to (and auto-delete), or {@code null} / unchanged text to do nothing.
+     */
+    default String onMessageSent(int currentAccount, long dialogId, int msgId, String text, MessageObject replyToMsg) {
+        return onOutgoingText(currentAccount, dialogId, text, replyToMsg);
+    }
+
     /** Called when a chat screen is opened. */
     default void onChatOpened(int currentAccount, long dialogId) {
     }

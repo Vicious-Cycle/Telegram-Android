@@ -4443,21 +4443,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
         String message = sendMessageParams.message;
         long peer = sendMessageParams.peer;
-        if (message != null) {
-            message = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchOutgoingText(currentAccount, peer, message, sendMessageParams.replyToMsg);
-            if (message == null) {
-                return;
-            }
-            if (message.startsWith("➻ ")) {
-                if (sendMessageParams.entities == null) {
-                    sendMessageParams.entities = new ArrayList<>();
-                }
-                TLRPC.TL_messageEntityBold boldEntity = new TLRPC.TL_messageEntityBold();
-                boldEntity.offset = 0;
-                boldEntity.length = message.length();
-                sendMessageParams.entities.add(boldEntity);
-            }
-        }
+// Zeus plugins now execute after send confirmation in performSendMessageRequest
         String caption = sendMessageParams.caption;
         TLRPC.MessageMedia location = sendMessageParams.location;
         TLRPC.TL_photo photo = sendMessageParams.photo;
@@ -8579,6 +8565,15 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                         getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer2, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, 0L, existFlags, scheduled);
                                         processSentMessage(oldId);
                                         removeFromSendingMessages(oldId, scheduled);
+                                        if (!scheduled && newMsgObj != null && newMsgObj.id > 0 && newMsgObj.message != null) {
+                                            org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchMessageSent(
+                                                    currentAccount,
+                                                    newMsgObj.dialog_id,
+                                                    newMsgObj.id,
+                                                    newMsgObj.message,
+                                                    msgObj != null ? msgObj.replyMessageObject : null
+                                            );
+                                        }
                                     });
                                 });
                             }

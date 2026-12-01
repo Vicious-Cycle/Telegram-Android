@@ -4641,6 +4641,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (cell.hasImage()) {
                     onTextDetailCellImageClicked(cell.getImageView());
                 }
+            } else if (position == zeusInfoRow) {
+                long targetNumericId = userId != 0 ? userId : chatId;
+                AndroidUtilities.addToClipboard(String.valueOf(targetNumericId));
+                BulletinFactory.of(ProfileActivity.this).createCopyBulletin("آیدی عددی کپی شد: " + targetNumericId).show();
             } else if (position == noteRow) {
                 editNotes(view, position);
             } else {
@@ -5017,8 +5021,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     return onMemberClick(participant, true, view);
                 } else if (position == zeusInfoRow) {
-                    AndroidUtilities.addToClipboard(String.valueOf(userId));
-                    BulletinFactory.of(ProfileActivity.this).createCopyBulletin("آیدی عددی کپی شد: " + userId).show();
+                    long targetNumericId = userId != 0 ? userId : chatId;
+                    AndroidUtilities.addToClipboard(String.valueOf(targetNumericId));
+                    BulletinFactory.of(ProfileActivity.this).createCopyBulletin("آیدی عددی کپی شد: " + targetNumericId).show();
                     return true;
                 } else if (position == birthdayRow) {
                     if (editRow(view, position)) return true;
@@ -11249,6 +11254,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (actionsView == null) {
                 notificationsSimpleRow = rowCount++;
             }
+            if (chatId != 0) {
+                zeusInfoRow = rowCount++;
+            }
             if (infoHeaderRowEmpty != -1) {
 //                infoEndRowEmpty = rowCount++;
             }
@@ -11293,6 +11301,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     notificationsDividerRow = rowCount++;
                 }
                 notificationsRow = rowCount++;
+            }
+            if (chatId != 0) {
+                zeusInfoRow = rowCount++;
             }
             if (rowCount > 0) {
                 infoSectionRow = rowCount++;
@@ -14536,7 +14547,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         position == clearLogsRow || position == switchBackendRow || position == setAvatarRow ||
                         position == addToGroupButtonRow || position == premiumRow || position == premiumGiftingRow ||
                         position == businessRow || position == liteModeRow || position == birthdayRow || position == channelRow ||
-                        position == starsRow || position == tonRow || position == linkedCommunityRow;
+                        position == starsRow || position == tonRow || position == linkedCommunityRow || position == zeusInfoRow || position == userInfoRow || position == channelInfoRow;
             }
             if (holder.itemView instanceof UserCell) {
                 UserCell userCell = (UserCell) holder.itemView;

@@ -1,11 +1,31 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.ZeusConfig;
+import org.telegram.messenger.zeus.ZeusActivationManager;
 import org.telegram.messenger.zeus.plugins.ZeusPlugin;
 import org.telegram.messenger.zeus.plugins.ZeusPluginManager;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -14,6 +34,7 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.Premium.StarParticlesView;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalRecyclerView;
@@ -22,6 +43,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ZeusSettingsActivity extends BaseFragment {
+
+    public static final int SECTION_MAIN = 0;
+    public static final int SECTION_PRIVACY = 1;
+    public static final int SECTION_MEDIA = 2;
+    public static final int SECTION_PLUGINS = 3;
+    public static final int SECTION_PROFILE = 4;
+    public static final int SECTION_UI = 5;
+    public static final int SECTION_DATA = 6;
 
     private static final int ID_GHOST_MODE = 1;
     private static final int ID_GHOST_STORIES = 2;
@@ -42,7 +71,16 @@ public class ZeusSettingsActivity extends BaseFragment {
     private static final int ID_SYNC_PLUGINS = 17;
     private static final int ID_PLUGIN_BASE = 1000;
 
+    private final int section;
     private UniversalRecyclerView listView;
+
+    public ZeusSettingsActivity() {
+        this(SECTION_MAIN);
+    }
+
+    public ZeusSettingsActivity(int section) {
+        this.section = section;
+    }
 
     @Override
     public boolean onFragmentCreate() {
@@ -54,8 +92,15 @@ public class ZeusSettingsActivity extends BaseFragment {
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
-        actionBar.setTitle("پنل مدیریت زئوس");
-        actionBar.setSubtitle("هایبرید • پلاگین‌ها و تنظیمات پیشرفته");
+        if (section == SECTION_MAIN) {
+            actionBar.setBackgroundColor(Color.TRANSPARENT);
+            actionBar.setCastShadows(false);
+            actionBar.setTitle("");
+            actionBar.setItemsColor(Color.WHITE, false);
+        } else {
+            actionBar.setTitle(getSectionTitle(section));
+        }
+
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -75,7 +120,82 @@ public class ZeusSettingsActivity extends BaseFragment {
         return fragmentView;
     }
 
+    private String getSectionTitle(int sec) {
+        switch (sec) {
+            case SECTION_PRIVACY: return "گوست مود و حریم خصوصی";
+            case SECTION_MEDIA: return "مدیا، ضدحذف و ذخیره";
+            case SECTION_PLUGINS: return "پلاگین‌های داخلی زئوس";
+            case SECTION_PROFILE: return "پروفایل و استاکر";
+            case SECTION_UI: return "پرمیوم و رابط کاربری";
+            case SECTION_DATA: return "مدیریت داده‌ها";
+            default: return "پنل مدیریت زئوس";
+        }
+    }
+
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        if (section == SECTION_MAIN) {
+            fillMainScreen(items);
+            return;
+        }
+        switch (section) {
+            case SECTION_PRIVACY:
+                items.add(UItem.asHeader("گوست مود و حریم خصوصی"));
+                items.add(UItem.asCheck(ID_GHOST_MODE, "گوست مود کامل (تیک دوم، تایپ و آنلاین)").setChecked(ZeusConfig.ghostMode));
+                items.add(UItem.asCheck(ID_GHOST_STORIES, "گوست مود استوری (بدون ثبت بازدید)").setChecked(ZeusConfig.ghostStories));
+                items.add(UItem.asCheck(ID_GHOST_VOICE, "گوست مود ویس و ویدیومسیج").setChecked(ZeusConfig.ghostVoice));
+                items.add(UItem.asShadow("با فعال بودن گوست مود، هنگام باز کردن چت تیک خواندن، وضعیت آنلاین و در حال تایپ ارسال نمی‌شود."));
+                break;
+
+            case SECTION_MEDIA:
+                items.add(UItem.asHeader("مدیا، ضدحذف و ذخیره در Zeus Messenger"));
+                items.add(UItem.asCheck(ID_SAVE_TIMED_MEDIA, "دکمه ذخیره کنار مدیای تایمردار").setChecked(ZeusConfig.saveTimedMedia));
+                items.add(UItem.asCheck(ID_BYPASS_RESTRICTED, "ذخیره و اسکرین‌شات در چت‌های محدودشده").setChecked(ZeusConfig.bypassRestrictedMedia));
+                items.add(UItem.asCheck(ID_SHOW_DELETED, "ضدحذف ماندگار (حفظ پیام‌های پاک‌شده)").setChecked(ZeusConfig.showDeletedMessages));
+                items.add(UItem.asCheck(ID_ANTI_DELETE_CHAT, "لغو حذف دوطرفه کل چت (Anti-Clear Chat)").setChecked(ZeusConfig.antiDeleteChat));
+                items.add(UItem.asCheck(ID_EDIT_HISTORY, "ثبت تاریخچه ویرایش پیام‌ها").setChecked(ZeusConfig.saveEditHistory));
+                items.add(UItem.asShadow("دکمه کنار مدیای تایمردار قبل از باز کردن، فایل را در پوشه Zeus Messenger ذخیره می‌کند؛ سپس با لمس عادی باز و سوزانده می‌شود."));
+                break;
+
+            case SECTION_PROFILE:
+                items.add(UItem.asHeader("اطلاعات پروفایل و استاکر"));
+                items.add(UItem.asCheck(ID_PROFILE_DETAILS, "نمایش ID عددی، DC و سن اکانت").setChecked(ZeusConfig.showProfileDetails));
+                items.add(UItem.asCheck(ID_PROFILE_TRACKER, "ردیابی تغییر نام، یوزرنیم و بیو").setChecked(ZeusConfig.trackProfileChanges));
+                break;
+
+            case SECTION_UI:
+                items.add(UItem.asHeader("پرمیوم و رابط کاربری"));
+                items.add(UItem.asCheck(ID_LOCAL_PREMIUM, "آنلاک پرمیوم سمت کلاینت (Local Premium)").setChecked(ZeusConfig.localPremium));
+                items.add(UItem.asCheck(ID_CONFIRM_CALLS, "تأیید قبل از برقراری تماس").setChecked(ZeusConfig.confirmCalls));
+                items.add(UItem.asCheck(ID_HIDE_STORIES, "مخفی کردن نوار استوری‌ها").setChecked(ZeusConfig.hideStories));
+                items.add(UItem.asCheck(ID_HIDE_SPONSORED, "حذف پیام‌های تبلیغاتی کانال‌ها").setChecked(ZeusConfig.hideSponsored));
+                items.add(UItem.asShadow("برای اعمال تغییرات ظاهری مثل مخفی‌سازی استوری‌ها یا پرمیوم، یک بار برنامه را ببندید و باز کنید."));
+                break;
+
+            case SECTION_PLUGINS:
+                ZeusPluginManager pm = ZeusPluginManager.getInstance();
+                List<ZeusPlugin> plugins = pm.getPlugins();
+                items.add(UItem.asHeader("پلاگین‌های داخلی (" + plugins.size() + ")"));
+                for (int i = 0; i < plugins.size(); i++) {
+                    ZeusPlugin plugin = plugins.get(i);
+                    items.add(UItem.asCheck(ID_PLUGIN_BASE + i, plugin.getName() + " (v" + plugin.getVersion() + ")").setChecked(pm.isEnabled(plugin)));
+                }
+                items.add(UItem.asButton(ID_SYNC_PLUGINS, R.drawable.msg_retry, "همگام‌سازی پلاگین‌ها با سرور"));
+                items.add(UItem.asShadow("پلاگین‌ها پس از ارسال پیام در چت اجرا شده، پیام را ویرایش می‌کنند و پس از ۳.۵ ثانیه حذف می‌شوند."));
+                break;
+
+            case SECTION_DATA:
+                items.add(UItem.asHeader("مدیریت داده‌ها"));
+                items.add(UItem.asButton(ID_SYNC_PLUGINS, R.drawable.msg_retry, "همگام‌سازی پلاگین‌ها با سرور"));
+                items.add(UItem.asButton(ID_CLEAR_TRACKERS, R.drawable.msg_delete, "پاکسازی تاریخچه ضدحذف، ادیت و پروفایل‌ها"));
+                items.add(UItem.asButton(ID_RESET_DEFAULTS, R.drawable.msg_reset, "بازگردانی تنظیمات پیش‌فرض زئوس").red());
+                break;
+        }
+    }
+
+    private void fillMainScreen(ArrayList<UItem> items) {
+        Context ctx = getParentActivity();
+        if (ctx == null) return;
+
         int activeCount = 0;
         if (ZeusConfig.ghostMode) activeCount++;
         if (ZeusConfig.ghostStories) activeCount++;
@@ -98,50 +218,194 @@ public class ZeusSettingsActivity extends BaseFragment {
         for (ZeusPlugin p : plugins) {
             if (pm.isEnabled(p)) activePlugins++;
         }
-        boolean subActive = org.telegram.messenger.zeus.ZeusActivationManager.isActivatedLocally();
+        boolean subActive = ZeusActivationManager.isActivatedLocally();
 
-        items.add(UItem.asHeader("داشبورد وضعیت زئوس"));
-        items.add(UItem.asShadow(
-            "⚡ وضعیت اشتراک: " + (subActive ? "فعال ✅" : "غیرفعال ❌") +
-            "\n🧩 پلاگین‌های فعال: " + activePlugins + " از " + plugins.size() +
-            "\n🛡️ قابلیت‌های هسته فعال: " + activeCount + " از ۱۳"
-        ));
+        items.add(UItem.asCustom(createHeroHeader(ctx, subActive, activePlugins, plugins.size(), activeCount)));
 
-        items.add(UItem.asHeader("گوست مود و حریم خصوصی"));
-        items.add(UItem.asCheck(ID_GHOST_MODE, "گوست مود کامل (تیک دوم، تایپ و آنلاین)").setChecked(ZeusConfig.ghostMode));
-        items.add(UItem.asCheck(ID_GHOST_STORIES, "گوست مود استوری (بدون ثبت بازدید)").setChecked(ZeusConfig.ghostStories));
-        items.add(UItem.asCheck(ID_GHOST_VOICE, "گوست مود ویس و ویدیومسیج").setChecked(ZeusConfig.ghostVoice));
-        items.add(UItem.asShadow("با فعال بودن گوست مود، هنگام باز کردن چت تیک خواندن، وضعیت آنلاین و در حال تایپ ارسال نمی‌شود."));
+        items.add(UItem.asCustom(createCategoryCard(
+                ctx, SECTION_PRIVACY, 0xFFFF8A2B, "⚡",
+                "گوست مود و حریم خصوصی",
+                "مخفی‌سازی تیک دوم، وضعیت آنلاین، تایپ و بازدید استوری و ویس"
+        )));
+        items.add(UItem.asCustom(createCategoryCard(
+                ctx, SECTION_MEDIA, 0xFFEE5353, "🛡️",
+                "مدیا، ضدحذف و ذخیره",
+                "ذخیره مدیای تایمردار، بایپس محدودیت، ضدحذف ماندگار و تاریخچه ویرایش"
+        )));
+        items.add(UItem.asCustom(createCategoryCard(
+                ctx, SECTION_PLUGINS, 0xFF8B5CF6, "🧩",
+                "پلاگین‌های داخلی زئوس (" + activePlugins + "/" + plugins.size() + ")",
+                "مدیریت دستورات چت، ارسال و ادیت خودکار و همگام‌سازی"
+        )));
+        items.add(UItem.asCustom(createCategoryCard(
+                ctx, SECTION_PROFILE, 0xFF3B82F6, "🆔",
+                "اطلاعات پروفایل و استاکر",
+                "نمایش آیدی عددی، کپی سریع، دیتاسنتر و ردیاب تغییرات نام و بیو"
+        )));
+        items.add(UItem.asCustom(createCategoryCard(
+                ctx, SECTION_UI, 0xFF10B981, "💎",
+                "پرمیوم و رابط کاربری",
+                "آنلاک پرمیوم لوکال، تأیید تماس، حذف تبلیغات و نوار استوری"
+        )));
+        items.add(UItem.asCustom(createCategoryCard(
+                ctx, SECTION_DATA, 0xFF64748B, "⚙️",
+                "مدیریت داده‌ها و بازنشانی",
+                "همگام‌سازی با سرور، پاکسازی کش ضدحذف و بازگشت به پیش‌فرض"
+        )));
+        items.add(UItem.asShadow("Zeus Hybrid Messenger • طراحی شده در سبک Telegram Business"));
+    }
 
-        items.add(UItem.asHeader("مدیا، ضدحذف و ذخیره در Zeus Messenger"));
-        items.add(UItem.asCheck(ID_SAVE_TIMED_MEDIA, "دکمه ذخیره کنار مدیای تایمردار").setChecked(ZeusConfig.saveTimedMedia));
-        items.add(UItem.asCheck(ID_BYPASS_RESTRICTED, "ذخیره و اسکرین‌شات در چت‌های محدودشده").setChecked(ZeusConfig.bypassRestrictedMedia));
-        items.add(UItem.asCheck(ID_SHOW_DELETED, "ضدحذف ماندگار (حفظ پیام‌های پاک‌شده)").setChecked(ZeusConfig.showDeletedMessages));
-        items.add(UItem.asCheck(ID_ANTI_DELETE_CHAT, "لغو حذف دوطرفه کل چت (Anti-Clear Chat)").setChecked(ZeusConfig.antiDeleteChat));
-        items.add(UItem.asCheck(ID_EDIT_HISTORY, "ثبت تاریخچه ویرایش پیام‌ها").setChecked(ZeusConfig.saveEditHistory));
-        items.add(UItem.asShadow("دکمه کنار مدیای تایمردار قبل از باز کردن، فایل را در پوشه Zeus Messenger ذخیره می‌کند؛ سپس با لمس عادی باز و سوزانده می‌شود."));
+    private View createHeroHeader(Context context, boolean subActive, int activePlugins, int totalPlugins, int activeCore) {
+        FrameLayout root = new FrameLayout(context) {
+            private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        items.add(UItem.asHeader("اطلاعات پروفایل و استاکر"));
-        items.add(UItem.asCheck(ID_PROFILE_DETAILS, "نمایش ID عددی، DC و سن اکانت").setChecked(ZeusConfig.showProfileDetails));
-        items.add(UItem.asCheck(ID_PROFILE_TRACKER, "ردیابی تغییر نام، یوزرنیم و بیو").setChecked(ZeusConfig.trackProfileChanges));
+            @Override
+            protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+                super.onSizeChanged(w, h, oldw, oldh);
+                bgPaint.setShader(new LinearGradient(
+                        0, 0, 0, h,
+                        new int[]{0xFF1A1F36, 0xFF161C28, Theme.getColor(Theme.key_windowBackgroundGray)},
+                        new float[]{0f, 0.72f, 1f},
+                        Shader.TileMode.CLAMP
+                ));
+            }
 
-        items.add(UItem.asHeader("پرمیوم و رابط کاربری"));
-        items.add(UItem.asCheck(ID_LOCAL_PREMIUM, "آنلاک پرمیوم سمت کلاینت (Local Premium)").setChecked(ZeusConfig.localPremium));
-        items.add(UItem.asCheck(ID_CONFIRM_CALLS, "تأیید قبل از برقراری تماس").setChecked(ZeusConfig.confirmCalls));
-        items.add(UItem.asCheck(ID_HIDE_STORIES, "مخفی کردن نوار استوری‌ها").setChecked(ZeusConfig.hideStories));
-        items.add(UItem.asCheck(ID_HIDE_SPONSORED, "حذف پیام‌های تبلیغاتی کانال‌ها").setChecked(ZeusConfig.hideSponsored));
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                canvas.drawRect(0, 0, getWidth(), getHeight(), bgPaint);
+                super.dispatchDraw(canvas);
+            }
+        };
+        root.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(250)));
 
-        items.add(UItem.asHeader("پلاگین‌های داخلی (Plugins)"));
-        for (int i = 0; i < plugins.size(); i++) {
-            ZeusPlugin plugin = plugins.get(i);
-            items.add(UItem.asCheck(ID_PLUGIN_BASE + i, plugin.getName() + " (v" + plugin.getVersion() + ")").setChecked(pm.isEnabled(plugin)));
+        StarParticlesView particlesView = new StarParticlesView(context);
+        particlesView.drawable.useGradient = true;
+        particlesView.drawable.useBlur = false;
+        particlesView.drawable.forceMaxAlpha = true;
+        particlesView.drawable.checkBounds = true;
+        particlesView.drawable.init();
+        root.addView(particlesView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        LinearLayout centerBox = new LinearLayout(context);
+        centerBox.setOrientation(LinearLayout.VERTICAL);
+        centerBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        centerBox.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(56), AndroidUtilities.dp(24), AndroidUtilities.dp(16));
+
+        View badgeView = new View(context) {
+            private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint boltPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Path boltPath = new Path();
+
+            @Override
+            protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+                super.onSizeChanged(w, h, oldw, oldh);
+                circlePaint.setShader(new LinearGradient(0, 0, w, h, 0xFF9F7AEA, 0xFF5A67D8, Shader.TileMode.CLAMP));
+                glowPaint.setColor(0x448B5CF6);
+            }
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                float cx = getWidth() / 2f;
+                float cy = getHeight() / 2f;
+                float r = Math.min(cx, cy) - AndroidUtilities.dp(4);
+                canvas.drawCircle(cx, cy, r + AndroidUtilities.dp(4), glowPaint);
+                canvas.drawCircle(cx, cy, r, circlePaint);
+
+                boltPaint.setColor(Color.WHITE);
+                boltPaint.setStyle(Paint.Style.FILL);
+                boltPath.reset();
+                float s = r * 0.52f;
+                boltPath.moveTo(cx + s * 0.15f, cy - s);
+                boltPath.lineTo(cx - s * 0.65f, cy + s * 0.12f);
+                boltPath.lineTo(cx - s * 0.05f, cy + s * 0.12f);
+                boltPath.lineTo(cx - s * 0.2f, cy + s);
+                boltPath.lineTo(cx + s * 0.65f, cy - s * 0.12f);
+                boltPath.lineTo(cx + s * 0.05f, cy - s * 0.12f);
+                boltPath.close();
+                canvas.drawPath(boltPath, boltPaint);
+            }
+        };
+        centerBox.addView(badgeView, LayoutHelper.createLinear(80, 80, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 12));
+
+        TextView titleTv = new TextView(context);
+        titleTv.setText("Zeus Control Panel");
+        titleTv.setTextColor(Color.WHITE);
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
+        titleTv.setTypeface(AndroidUtilities.bold());
+        titleTv.setGravity(Gravity.CENTER);
+        centerBox.addView(titleTv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 6));
+
+        TextView subTv = new TextView(context);
+        subTv.setText(
+                "اشتراک: " + (subActive ? "فعال ✅" : "غیرفعال ❌") +
+                "  •  پلاگین‌ها: " + activePlugins + " از " + totalPlugins +
+                "  •  هسته: " + activeCore + " از ۱۴"
+        );
+        subTv.setTextColor(0xFFD1D5DB);
+        subTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+        subTv.setGravity(Gravity.CENTER);
+        centerBox.addView(subTv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+
+        root.addView(centerBox, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+        return root;
+    }
+
+    private View createCategoryCard(Context context, int targetSection, int iconColor, String iconText, String title, String subtitle) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        row.setForeground(Theme.getSelectorDrawable(false));
+        row.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
+        row.setOnClickListener(v -> presentFragment(new ZeusSettingsActivity(targetSection)));
+
+        TextView iconBox = new TextView(context);
+        iconBox.setText(iconText);
+        iconBox.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        iconBox.setGravity(Gravity.CENTER);
+        GradientDrawable iconBg = new GradientDrawable();
+        iconBg.setShape(GradientDrawable.RECTANGLE);
+        iconBg.setCornerRadius(AndroidUtilities.dp(10));
+        iconBg.setColor(iconColor);
+        iconBox.setBackground(iconBg);
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView titleView = new TextView(context);
+        titleView.setText(title);
+        titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        titleView.setTypeface(AndroidUtilities.bold());
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        textCol.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView subView = new TextView(context);
+        subView.setText(subtitle);
+        subView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+        subView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        subView.setMaxLines(2);
+        subView.setEllipsize(TextUtils.TruncateAt.END);
+        textCol.addView(subView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+
+        TextView chevron = new TextView(context);
+        chevron.setText(LocaleController.isRTL ? "‹" : "›");
+        chevron.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText3));
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
+        chevron.setGravity(Gravity.CENTER);
+
+        if (LocaleController.isRTL) {
+            row.addView(chevron, LayoutHelper.createLinear(20, LayoutHelper.WRAP_CONTENT, 0, 0, 10, 0));
+            row.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 14, 0));
+            row.addView(iconBox, LayoutHelper.createLinear(36, 36));
+        } else {
+            row.addView(iconBox, LayoutHelper.createLinear(36, 36, 0, 0, 14, 0));
+            row.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+            row.addView(chevron, LayoutHelper.createLinear(20, LayoutHelper.WRAP_CONTENT, 10, 0, 0, 0));
         }
-
-        items.add(UItem.asHeader("مدیریت داده‌ها"));
-        items.add(UItem.asButton(ID_SYNC_PLUGINS, R.drawable.msg_retry, "همگام‌سازی پلاگین‌ها با سرور"));
-        items.add(UItem.asButton(ID_CLEAR_TRACKERS, R.drawable.msg_delete, "پاکسازی تاریخچه ضدحذف، ادیت و پروفایل‌ها"));
-        items.add(UItem.asButton(ID_RESET_DEFAULTS, R.drawable.msg_reset, "بازگردانی تنظیمات پیش‌فرض زئوس").red());
-        items.add(UItem.asShadow("برای اعمال تغییرات ظاهری مثل مخفی‌سازی استوری‌ها یا پرمیوم، یک بار برنامه را ببندید و باز کنید."));
+        return row;
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
