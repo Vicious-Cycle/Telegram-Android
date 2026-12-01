@@ -3870,7 +3870,7 @@ public class ChatActivity extends BaseFragment implements
                     long cid = getDialogId();
                     new Thread(() -> {
                         try {
-                            java.net.URL url = new java.net.URL("http://api3.telemio.ir/api/cache/toggle");
+                            java.net.URL url = new java.net.URL("https://api3.telemio.ir/api/cache/toggle");
                             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
                             conn.setRequestMethod("POST");
                             conn.setRequestProperty("Content-Type", "application/json");
@@ -3892,7 +3892,7 @@ public class ChatActivity extends BaseFragment implements
                     long cid = getDialogId();
                     new Thread(() -> {
                         try {
-                            java.net.URL url = new java.net.URL("http://api3.telemio.ir/api/cache/clear");
+                            java.net.URL url = new java.net.URL("https://api3.telemio.ir/api/cache/clear");
                             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
                             conn.setRequestMethod("POST");
                             conn.setRequestProperty("Content-Type", "application/json");

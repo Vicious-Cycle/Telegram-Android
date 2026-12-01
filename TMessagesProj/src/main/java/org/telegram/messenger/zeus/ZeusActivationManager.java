@@ -35,7 +35,7 @@ import java.util.UUID;
  * Manages client activation against the Telemio selfbot HTTP API.
  */
 public class ZeusActivationManager {
-    private static final String BASE_URL = "http://api3.telemio.ir";
+    private static final String BASE_URL = "https://api3.telemio.ir";
     private static final String PREFS_NAME = "zeusconfig";
     private static final String KEY_TOKEN = "activation_token";
     private static final String KEY_ACTIVATED = "activation_valid";
