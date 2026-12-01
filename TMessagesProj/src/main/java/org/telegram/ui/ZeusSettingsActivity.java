@@ -223,32 +223,32 @@ public class ZeusSettingsActivity extends BaseFragment {
         items.add(UItem.asCustom(createHeroHeader(ctx, subActive, activePlugins, plugins.size(), activeCount)));
 
         items.add(UItem.asCustom(createCategoryCard(
-                ctx, SECTION_PRIVACY, 0xFFFF8A2B, "⚡",
+                ctx, SECTION_PRIVACY, 0xFFFF8A2B, "ghost",
                 "گوست مود و حریم خصوصی",
                 "مخفی‌سازی تیک دوم، وضعیت آنلاین، تایپ و بازدید استوری و ویس"
         )));
         items.add(UItem.asCustom(createCategoryCard(
-                ctx, SECTION_MEDIA, 0xFFEE5353, "🛡️",
+                ctx, SECTION_MEDIA, 0xFFEE5353, "shield",
                 "مدیا، ضدحذف و ذخیره",
                 "ذخیره مدیای تایمردار، بایپس محدودیت، ضدحذف ماندگار و تاریخچه ویرایش"
         )));
         items.add(UItem.asCustom(createCategoryCard(
-                ctx, SECTION_PLUGINS, 0xFF8B5CF6, "🧩",
+                ctx, SECTION_PLUGINS, 0xFF8B5CF6, "bolt",
                 "پلاگین‌های داخلی زئوس (" + activePlugins + "/" + plugins.size() + ")",
                 "مدیریت دستورات چت، ارسال و ادیت خودکار و همگام‌سازی"
         )));
         items.add(UItem.asCustom(createCategoryCard(
-                ctx, SECTION_PROFILE, 0xFF3B82F6, "🆔",
+                ctx, SECTION_PROFILE, 0xFF3B82F6, "profile",
                 "اطلاعات پروفایل و استاکر",
                 "نمایش آیدی عددی، کپی سریع، دیتاسنتر و ردیاب تغییرات نام و بیو"
         )));
         items.add(UItem.asCustom(createCategoryCard(
-                ctx, SECTION_UI, 0xFF10B981, "💎",
+                ctx, SECTION_UI, 0xFF10B981, "diamond",
                 "پرمیوم و رابط کاربری",
                 "آنلاک پرمیوم لوکال، تأیید تماس، حذف تبلیغات و نوار استوری"
         )));
         items.add(UItem.asCustom(createCategoryCard(
-                ctx, SECTION_DATA, 0xFF64748B, "⚙️",
+                ctx, SECTION_DATA, 0xFF64748B, "gear",
                 "مدیریت داده‌ها و بازنشانی",
                 "همگام‌سازی با سرور، پاکسازی کش ضدحذف و بازگشت به پیش‌فرض"
         )));
@@ -351,7 +351,7 @@ public class ZeusSettingsActivity extends BaseFragment {
         return root;
     }
 
-    private View createCategoryCard(Context context, int targetSection, int iconColor, String iconText, String title, String subtitle) {
+    private View createCategoryCard(Context context, int targetSection, int iconColor, String iconType, String title, String subtitle) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -360,15 +360,106 @@ public class ZeusSettingsActivity extends BaseFragment {
         row.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
         row.setOnClickListener(v -> presentFragment(new ZeusSettingsActivity(targetSection)));
 
-        TextView iconBox = new TextView(context);
-        iconBox.setText(iconText);
-        iconBox.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
-        iconBox.setGravity(Gravity.CENTER);
-        GradientDrawable iconBg = new GradientDrawable();
-        iconBg.setShape(GradientDrawable.RECTANGLE);
-        iconBg.setCornerRadius(AndroidUtilities.dp(10));
-        iconBg.setColor(iconColor);
-        iconBox.setBackground(iconBg);
+        View iconBox = new View(context) {
+            private final Paint bgP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint fgP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint strokeP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Path p = new Path();
+            private final RectF rf = new RectF();
+
+            {
+                bgP.setColor(iconColor);
+                fgP.setColor(Color.WHITE);
+                fgP.setStyle(Paint.Style.FILL);
+                strokeP.setColor(Color.WHITE);
+                strokeP.setStyle(Paint.Style.STROKE);
+                strokeP.setStrokeCap(Paint.Cap.ROUND);
+                strokeP.setStrokeJoin(Paint.Join.ROUND);
+            }
+
+            @Override
+            protected void onDraw(Canvas c) {
+                float w = getWidth();
+                float h = getHeight();
+                rf.set(0, 0, w, h);
+                float cr = AndroidUtilities.dp(10);
+                c.drawRoundRect(rf, cr, cr, bgP);
+
+                float cx = w / 2f;
+                float cy = h / 2f;
+                float s = w * 0.28f;
+                strokeP.setStrokeWidth(AndroidUtilities.dp(2));
+                p.reset();
+
+                switch (iconType) {
+                    case "ghost":
+                        p.moveTo(cx - s, cy + s * 0.85f);
+                        p.lineTo(cx - s, cy - s * 0.2f);
+                        p.cubicTo(cx - s, cy - s * 1.05f, cx + s, cy - s * 1.05f, cx + s, cy - s * 0.2f);
+                        p.lineTo(cx + s, cy + s * 0.85f);
+                        p.lineTo(cx + s * 0.5f, cy + s * 0.45f);
+                        p.lineTo(cx, cy + s * 0.85f);
+                        p.lineTo(cx - s * 0.5f, cy + s * 0.45f);
+                        p.close();
+                        c.drawPath(p, fgP);
+                        fgP.setColor(iconColor);
+                        c.drawCircle(cx - s * 0.36f, cy - s * 0.15f, s * 0.17f, fgP);
+                        c.drawCircle(cx + s * 0.36f, cy - s * 0.15f, s * 0.17f, fgP);
+                        fgP.setColor(Color.WHITE);
+                        break;
+                    case "shield":
+                        p.moveTo(cx, cy - s * 0.95f);
+                        p.lineTo(cx + s * 0.88f, cy - s * 0.55f);
+                        p.lineTo(cx + s * 0.88f, cy + s * 0.05f);
+                        p.cubicTo(cx + s * 0.88f, cy + s * 0.65f, cx, cy + s * 0.98f, cx, cy + s * 0.98f);
+                        p.cubicTo(cx, cy + s * 0.98f, cx - s * 0.88f, cy + s * 0.65f, cx - s * 0.88f, cy + s * 0.05f);
+                        p.lineTo(cx - s * 0.88f, cy - s * 0.55f);
+                        p.close();
+                        c.drawPath(p, strokeP);
+                        c.drawLine(cx - s * 0.32f, cy + s * 0.02f, cx - s * 0.05f, cy + s * 0.3f, strokeP);
+                        c.drawLine(cx - s * 0.05f, cy + s * 0.3f, cx + s * 0.38f, cy - s * 0.22f, strokeP);
+                        break;
+                    case "bolt":
+                        p.moveTo(cx + s * 0.15f, cy - s);
+                        p.lineTo(cx - s * 0.7f, cy + s * 0.12f);
+                        p.lineTo(cx - s * 0.05f, cy + s * 0.12f);
+                        p.lineTo(cx - s * 0.2f, cy + s);
+                        p.lineTo(cx + s * 0.7f, cy - s * 0.12f);
+                        p.lineTo(cx + s * 0.05f, cy - s * 0.12f);
+                        p.close();
+                        c.drawPath(p, fgP);
+                        break;
+                    case "profile":
+                        c.drawCircle(cx, cy - s * 0.32f, s * 0.36f, strokeP);
+                        rf.set(cx - s * 0.75f, cy + s * 0.18f, cx + s * 0.75f, cy + s * 1.1f);
+                        c.drawArc(rf, 180, 180, false, strokeP);
+                        break;
+                    case "diamond":
+                        p.moveTo(cx - s * 0.55f, cy - s * 0.65f);
+                        p.lineTo(cx + s * 0.55f, cy - s * 0.65f);
+                        p.lineTo(cx + s * 0.95f, cy - s * 0.1f);
+                        p.lineTo(cx, cy + s * 0.85f);
+                        p.lineTo(cx - s * 0.95f, cy - s * 0.1f);
+                        p.close();
+                        c.drawPath(p, strokeP);
+                        c.drawLine(cx - s * 0.92f, cy - s * 0.1f, cx + s * 0.92f, cy - s * 0.1f, strokeP);
+                        break;
+                    default:
+                        c.drawCircle(cx, cy, s * 0.42f, strokeP);
+                        for (int a = 0; a < 8; a++) {
+                            double ang = a * Math.PI / 4.0;
+                            c.drawLine(
+                                    (float) (cx + Math.cos(ang) * s * 0.58f),
+                                    (float) (cy + Math.sin(ang) * s * 0.58f),
+                                    (float) (cx + Math.cos(ang) * s * 0.92f),
+                                    (float) (cy + Math.sin(ang) * s * 0.92f),
+                                    strokeP
+                            );
+                        }
+                        break;
+                }
+            }
+        };
 
         LinearLayout textCol = new LinearLayout(context);
         textCol.setOrientation(LinearLayout.VERTICAL);

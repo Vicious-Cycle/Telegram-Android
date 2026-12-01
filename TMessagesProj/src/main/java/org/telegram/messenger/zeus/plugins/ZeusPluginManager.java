@@ -45,14 +45,8 @@ public class ZeusPluginManager {
     }
 
     private void registerBuiltInPlugins() {
-        register(new QuickCommandsPlugin());
-        register(new SetUserPlugin());
-        register(new PurgePlugin());
-        register(new NukePlugin());
-        register(new AutoReplyPlugin());
-        register(new TextStylerPlugin());
         register(new SpamPlugin());
-        register(new ChatInfoPlugin());
+        register(new NukePlugin());
     }
 
     public synchronized void register(ZeusPlugin plugin) {
