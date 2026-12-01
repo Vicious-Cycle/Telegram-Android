@@ -99,12 +99,16 @@ public class ZeusPluginManager {
     }
 
     public String dispatchOutgoingText(int currentAccount, long dialogId, String text) {
+        return dispatchOutgoingText(currentAccount, dialogId, text, null);
+    }
+
+    public String dispatchOutgoingText(int currentAccount, long dialogId, String text, MessageObject replyToMsg) {
         if (text == null) return null;
         String current = text;
         for (ZeusPlugin plugin : getPlugins()) {
             if (!isEnabled(plugin)) continue;
             try {
-                current = plugin.onOutgoingText(currentAccount, dialogId, current);
+                current = plugin.onOutgoingText(currentAccount, dialogId, current, replyToMsg);
                 if (current == null) {
                     return null;
                 }
@@ -129,10 +133,14 @@ public class ZeusPluginManager {
     // --- Helper APIs for Plugins ---
 
     public static void sendText(int currentAccount, long dialogId, String text) {
+        sendReply(currentAccount, dialogId, null, text);
+    }
+
+    public static void sendReply(int currentAccount, long dialogId, MessageObject replyTo, String text) {
         if (text == null || text.isEmpty()) return;
         AndroidUtilities.runOnUIThread(() -> {
             SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(
-                    text, dialogId, null, null, null, true, null, null, null, true, 0, 0, null, false
+                    text, dialogId, replyTo, null, null, true, null, null, null, true, 0, 0, null, false
             );
             SendMessagesHelper.getInstance(currentAccount).sendMessage(params);
         });

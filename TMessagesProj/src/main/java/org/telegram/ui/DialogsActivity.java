@@ -3370,7 +3370,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
-            final ActionBarMenuItem zeusGhostItem = menu.addItem(998, R.drawable.msg_secret);
+            final ActionBarMenuItem zeusGhostItem = menu.addItem(998, R.drawable.ghost);
             zeusGhostItem.setIconColor(org.telegram.messenger.ZeusConfig.ghostMode ? 0xFF4ADE80 : Theme.getColor(Theme.key_actionBarDefaultIcon));
             zeusGhostItem.setContentDescription("حالت روح");
             zeusGhostItem.setOnClickListener(v -> {

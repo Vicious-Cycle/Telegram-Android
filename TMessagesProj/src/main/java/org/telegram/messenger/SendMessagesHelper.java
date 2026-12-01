@@ -4444,7 +4444,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         String message = sendMessageParams.message;
         long peer = sendMessageParams.peer;
         if (message != null) {
-            message = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchOutgoingText(currentAccount, peer, message);
+            message = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchOutgoingText(currentAccount, peer, message, sendMessageParams.replyToMsg);
             if (message == null) {
                 return;
             }

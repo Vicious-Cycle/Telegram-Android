@@ -54,6 +54,15 @@ public interface ZeusPlugin {
         return text;
     }
 
+    /**
+     * Called right before a text message is sent, including optional reply context.
+     *
+     * @return The (possibly modified) text to send, or {@code null} to cancel sending.
+     */
+    default String onOutgoingText(int currentAccount, long dialogId, String text, MessageObject replyToMsg) {
+        return onOutgoingText(currentAccount, dialogId, text);
+    }
+
     /** Called when a chat screen is opened. */
     default void onChatOpened(int currentAccount, long dialogId) {
     }
