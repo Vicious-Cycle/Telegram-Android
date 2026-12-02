@@ -25,9 +25,6 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.ZeusConfig;
-import org.telegram.messenger.zeus.ZeusActivationManager;
-import org.telegram.messenger.zeus.plugins.ZeusPlugin;
-import org.telegram.messenger.zeus.plugins.ZeusPluginManager;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -159,7 +156,6 @@ public class ZeusSettingsActivity extends BaseFragment {
             case SECTION_PROFILE:
                 items.add(UItem.asHeader("اطلاعات پروفایل و استاکر"));
                 items.add(UItem.asCheck(ID_PROFILE_DETAILS, "نمایش ID عددی، DC و سن اکانت").setChecked(ZeusConfig.showProfileDetails));
-                items.add(UItem.asCheck(ID_PROFILE_TRACKER, "ردیابی تغییر نام، یوزرنیم و بیو").setChecked(ZeusConfig.trackProfileChanges));
                 break;
 
             case SECTION_UI:
@@ -171,21 +167,8 @@ public class ZeusSettingsActivity extends BaseFragment {
                 items.add(UItem.asShadow("برای اعمال تغییرات ظاهری مثل مخفی‌سازی استوری‌ها یا پرمیوم، یک بار برنامه را ببندید و باز کنید."));
                 break;
 
-            case SECTION_PLUGINS:
-                ZeusPluginManager pm = ZeusPluginManager.getInstance();
-                List<ZeusPlugin> plugins = pm.getPlugins();
-                items.add(UItem.asHeader("پلاگین‌های داخلی (" + plugins.size() + ")"));
-                for (int i = 0; i < plugins.size(); i++) {
-                    ZeusPlugin plugin = plugins.get(i);
-                    items.add(UItem.asCheck(ID_PLUGIN_BASE + i, plugin.getName() + " (v" + plugin.getVersion() + ")").setChecked(pm.isEnabled(plugin)));
-                }
-                items.add(UItem.asButton(ID_SYNC_PLUGINS, R.drawable.msg_retry, "همگام‌سازی پلاگین‌ها با سرور"));
-                items.add(UItem.asShadow("پلاگین‌ها پس از ارسال پیام در چت اجرا شده، پیام را ویرایش می‌کنند و پس از ۳.۵ ثانیه حذف می‌شوند."));
-                break;
-
             case SECTION_DATA:
                 items.add(UItem.asHeader("مدیریت داده‌ها"));
-                items.add(UItem.asButton(ID_SYNC_PLUGINS, R.drawable.msg_retry, "همگام‌سازی پلاگین‌ها با سرور"));
                 items.add(UItem.asButton(ID_CLEAR_TRACKERS, R.drawable.msg_delete, "پاکسازی تاریخچه ضدحذف، ادیت و پروفایل‌ها"));
                 items.add(UItem.asButton(ID_RESET_DEFAULTS, R.drawable.msg_reset, "بازگردانی تنظیمات پیش‌فرض زئوس").red());
                 break;
@@ -207,20 +190,11 @@ public class ZeusSettingsActivity extends BaseFragment {
         if (ZeusConfig.bypassRestrictedMedia) activeCount++;
         if (ZeusConfig.localPremium) activeCount++;
         if (ZeusConfig.showProfileDetails) activeCount++;
-        if (ZeusConfig.trackProfileChanges) activeCount++;
         if (ZeusConfig.confirmCalls) activeCount++;
         if (ZeusConfig.hideStories) activeCount++;
         if (ZeusConfig.hideSponsored) activeCount++;
 
-        ZeusPluginManager pm = ZeusPluginManager.getInstance();
-        List<ZeusPlugin> plugins = pm.getPlugins();
-        int activePlugins = 0;
-        for (ZeusPlugin p : plugins) {
-            if (pm.isEnabled(p)) activePlugins++;
-        }
-        boolean subActive = ZeusActivationManager.isActivatedLocally();
-
-        items.add(UItem.asCustom(createHeroHeader(ctx, subActive, activePlugins, plugins.size(), activeCount)));
+        items.add(UItem.asCustom(createHeroHeader(ctx, true, 0, 0, activeCount)));
 
         items.add(UItem.asCustom(createCategoryCard(
                 ctx, SECTION_PRIVACY, 0xFFFF8A2B, "ghost",
@@ -233,14 +207,9 @@ public class ZeusSettingsActivity extends BaseFragment {
                 "ذخیره مدیای تایمردار، بایپس محدودیت، ضدحذف ماندگار و تاریخچه ویرایش"
         )));
         items.add(UItem.asCustom(createCategoryCard(
-                ctx, SECTION_PLUGINS, 0xFF8B5CF6, "bolt",
-                "پلاگین‌های داخلی زئوس (" + activePlugins + "/" + plugins.size() + ")",
-                "مدیریت دستورات چت، ارسال و ادیت خودکار و همگام‌سازی"
-        )));
-        items.add(UItem.asCustom(createCategoryCard(
                 ctx, SECTION_PROFILE, 0xFF3B82F6, "profile",
                 "اطلاعات پروفایل و استاکر",
-                "نمایش آیدی عددی، کپی سریع، دیتاسنتر و ردیاب تغییرات نام و بیو"
+                "نمایش آیدی عددی، کپی سریع، دیتاسنتر و سن اکانت"
         )));
         items.add(UItem.asCustom(createCategoryCard(
                 ctx, SECTION_UI, 0xFF10B981, "diamond",
@@ -500,17 +469,6 @@ public class ZeusSettingsActivity extends BaseFragment {
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id >= ID_PLUGIN_BASE) {
-            int index = item.id - ID_PLUGIN_BASE;
-            ZeusPluginManager pm = ZeusPluginManager.getInstance();
-            List<ZeusPlugin> plugins = pm.getPlugins();
-            if (index >= 0 && index < plugins.size()) {
-                ZeusPlugin plugin = plugins.get(index);
-                pm.setEnabled(currentAccount, plugin, !pm.isEnabled(plugin));
-                listView.adapter.update(true);
-            }
-            return;
-        }
         switch (item.id) {
             case ID_GHOST_MODE: ZeusConfig.toggleGhostMode(); break;
             case ID_GHOST_STORIES: ZeusConfig.toggleGhostStories(); break;
@@ -522,14 +480,9 @@ public class ZeusSettingsActivity extends BaseFragment {
             case ID_BYPASS_RESTRICTED: ZeusConfig.toggleBypassRestrictedMedia(); break;
             case ID_LOCAL_PREMIUM: ZeusConfig.toggleLocalPremium(); break;
             case ID_PROFILE_DETAILS: ZeusConfig.toggleShowProfileDetails(); break;
-            case ID_PROFILE_TRACKER: ZeusConfig.toggleTrackProfileChanges(); break;
             case ID_CONFIRM_CALLS: ZeusConfig.toggleConfirmCalls(); break;
             case ID_HIDE_STORIES: ZeusConfig.toggleHideStories(); break;
             case ID_HIDE_SPONSORED: ZeusConfig.toggleHideSponsored(); break;
-            case ID_SYNC_PLUGINS:
-                ZeusPluginManager.getInstance().syncRemoteConfig();
-                BulletinFactory.of(this).createSuccessBulletin("در حال همگام‌سازی پلاگین‌ها با سرور...").show();
-                return;
             case ID_CLEAR_TRACKERS:
                 ZeusConfig.clearLocalTrackers();
                 BulletinFactory.of(this).createSuccessBulletin("تاریخچه محلی پاکسازی شد").show();

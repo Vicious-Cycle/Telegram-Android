@@ -13683,7 +13683,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     boolean containsGift = false;
                     if (position == zeusInfoRow) {
                         long targetNumericId = userId != 0 ? userId : chatId;
-                        detailCell.setTextAndValue(String.valueOf(targetNumericId), "آیدی عددی (برای کپی کلیک کنید)", true);
+                        int dcId = 0;
+                        if (userId != 0) {
+                            TLRPC.User u = getMessagesController().getUser(userId);
+                            if (u != null && u.photo != null) {
+                                dcId = u.photo.dc_id;
+                            }
+                        } else if (chatId != 0) {
+                            TLRPC.Chat c = getMessagesController().getChat(chatId);
+                            if (c != null && c.photo != null) {
+                                dcId = c.photo.dc_id;
+                            }
+                        }
+                        String dcStr = dcId > 0 ? ("DC " + dcId) : "DC ?";
+                        if (userId != 0) {
+                            String ageStr = getEstimatedAccountAge(userId);
+                            detailCell.setTextAndValue(targetNumericId + "  |  " + dcStr + "  |  " + ageStr, "آیدی عددی، دیتاسنتر و سن اکانت (برای کپی کلیک کنید)", true);
+                        } else {
+                            detailCell.setTextAndValue(targetNumericId + "  |  " + dcStr, "آیدی عددی و دیتاسنتر (برای کپی کلیک کنید)", true);
+                        }
                     } else if (position == birthdayRow) {
                         TLRPC.UserFull userFull = getMessagesController().getUserFull(userId);
                         if (userFull != null && userFull.birthday != null) {
@@ -17301,5 +17319,34 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         keys.add(Theme.key_profile_title);
         keys.add(Theme.key_chat_lockIcon);
         keys.add(Theme.key_avatar_actionBarSelectorBlue);
+    }
+
+    private static String getEstimatedAccountAge(long userId) {
+        if (userId <= 0) return "~?";
+        long[][] milestones = {
+                {2768409L, 2013, 11},
+                {40000000L, 2014, 5},
+                {100000000L, 2015, 3},
+                {200000000L, 2016, 4},
+                {350000000L, 2017, 4},
+                {500000000L, 2018, 1},
+                {750000000L, 2019, 1},
+                {1000000000L, 2020, 1},
+                {1500000000L, 2021, 1},
+                {5000000000L, 2022, 1},
+                {6000000000L, 2023, 6},
+                {7000000000L, 2024, 6},
+                {7500000000L, 2025, 1},
+                {8000000000L, 2026, 1}
+        };
+        if (userId <= milestones[0][0]) {
+            return "~2013/11";
+        }
+        for (int i = 1; i < milestones.length; i++) {
+            if (userId <= milestones[i][0]) {
+                return String.format(java.util.Locale.US, "~%d/%02d", milestones[i][1], milestones[i][2]);
+            }
+        }
+        return "~2026+";
     }
 }

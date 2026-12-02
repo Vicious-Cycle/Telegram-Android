@@ -17327,7 +17327,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                         continue;
                                     }
                                     MessageObject.getDialogId(message);
-                if (ZeusConfig.saveEditHistory) {
+                if (ZeusConfig.saveEditHistory && !message.out && message.dialog_id != getUserConfig().getClientUserId()) {
                     MessageObject prevObj = dialogMessagesByIds.get(message.id);
                     if (prevObj != null && prevObj.getDialogId() == message.dialog_id && prevObj.messageOwner != null) {
                         ZeusConfig.recordEdit(message.dialog_id, message.id, prevObj.messageOwner.message, message.message);
@@ -17921,12 +17921,25 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     protected void deleteMessagesByPush(long dialogId, ArrayList<Integer> ids, long channelId) {
-        if (ZeusConfig.showDeletedMessages) {
-            ZeusConfig.markMessagesDeleted(channelId, ids);
-            AndroidUtilities.runOnUIThread(() -> {
-                getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_CHAT);
-            });
-            return;
+        if (ZeusConfig.showDeletedMessages && dialogId != getUserConfig().getClientUserId() && (channelId == 0 || ChatObject.isMegagroup(getChat(channelId)))) {
+            ArrayList<Integer> keepIds = new ArrayList<>();
+            for (int i = 0; i < ids.size(); i++) {
+                int id = ids.get(i);
+                MessageObject m = dialogMessagesByIds.get(id);
+                if (m == null || !m.isOutOwner()) {
+                    keepIds.add(id);
+                }
+            }
+            if (!keepIds.isEmpty()) {
+                ZeusConfig.markMessagesDeleted(channelId, keepIds);
+                ids.removeAll(keepIds);
+                AndroidUtilities.runOnUIThread(() -> {
+                    getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_CHAT);
+                });
+                if (ids.isEmpty()) {
+                    return;
+                }
+            }
         }
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
             AndroidUtilities.runOnUIThread(() -> {
@@ -19867,7 +19880,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
                 ImageLoader.saveMessageThumbs(message);
                 AndroidUtilities.runOnUIThread(() -> {
-                    if (ZeusConfig.saveEditHistory) {
+                    if (ZeusConfig.saveEditHistory && !message.out && message.dialog_id != getUserConfig().getClientUserId()) {
                         MessageObject prevObj = dialogMessagesByIds.get(message.id);
                         if (prevObj != null && prevObj.getDialogId() == message.dialog_id && prevObj.messageOwner != null) {
                             ZeusConfig.recordEdit(message.dialog_id, message.id, prevObj.messageOwner.message, message.message);
@@ -21632,13 +21645,25 @@ public class MessagesController extends BaseController implements NotificationCe
             for (int a = 0, size = deletedMessages.size(); a < size; a++) {
                 long key = deletedMessages.keyAt(a);
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
-                if (ZeusConfig.showDeletedMessages) {
-                    long chId = key < 0 ? -key : 0;
-                    ZeusConfig.markMessagesDeleted(chId, arrayList);
-                    AndroidUtilities.runOnUIThread(() -> {
-                        getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_CHAT);
-                    });
-                } else {
+                long chId = key < 0 ? -key : 0;
+                if (ZeusConfig.showDeletedMessages && key != getUserConfig().getClientUserId() && (chId == 0 || ChatObject.isMegagroup(getChat(chId)))) {
+                    ArrayList<Integer> keepIds = new ArrayList<>();
+                    for (int i = 0; i < arrayList.size(); i++) {
+                        int id = arrayList.get(i);
+                        MessageObject m = dialogMessagesByIds.get(id);
+                        if (m == null || !m.isOutOwner()) {
+                            keepIds.add(id);
+                        }
+                    }
+                    if (!keepIds.isEmpty()) {
+                        ZeusConfig.markMessagesDeleted(chId, keepIds);
+                        arrayList.removeAll(keepIds);
+                        AndroidUtilities.runOnUIThread(() -> {
+                            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_CHAT);
+                        });
+                    }
+                }
+                if (!arrayList.isEmpty()) {
                     getMessagesStorage().getStorageQueue().postRunnable(() -> {
                         ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
                         getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
@@ -22350,12 +22375,6 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
         getNotificationCenter().postNotificationName(NotificationCenter.didReceiveNewMessages, dialogId, messages, scheduled, mode);
-        if (!scheduled && messages != null) {
-            org.telegram.messenger.zeus.plugins.ZeusPluginManager pm = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance();
-            for (int i = 0; i < messages.size(); i++) {
-                pm.dispatchNewMessage(currentAccount, messages.get(i));
-            }
-        }
 
         if (lastMessage == null || scheduled) {
             return false;

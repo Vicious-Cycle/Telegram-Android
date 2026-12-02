@@ -8565,15 +8565,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                         getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer2, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, 0L, existFlags, scheduled);
                                         processSentMessage(oldId);
                                         removeFromSendingMessages(oldId, scheduled);
-                                        if (!scheduled && newMsgObj != null && newMsgObj.id > 0 && newMsgObj.message != null) {
-                                            org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchMessageSent(
-                                                    currentAccount,
-                                                    newMsgObj.dialog_id,
-                                                    newMsgObj.id,
-                                                    newMsgObj.message,
-                                                    msgObj != null ? msgObj.replyMessageObject : null
-                                            );
-                                        }
                                     });
                                 });
                             }
