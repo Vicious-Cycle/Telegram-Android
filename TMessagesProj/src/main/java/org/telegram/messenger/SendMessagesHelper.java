@@ -4443,7 +4443,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
         String message = sendMessageParams.message;
         long peer = sendMessageParams.peer;
-if (message != null && sendMessageParams.scheduleDate == 0 && !sendMessageParams.isBot) {
+if (message != null && sendMessageParams.scheduleDate == 0) {
             String modified = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchOutgoingText(currentAccount, peer, message, sendMessageParams.replyToMsg);
             if (modified == null) {
                 return;
