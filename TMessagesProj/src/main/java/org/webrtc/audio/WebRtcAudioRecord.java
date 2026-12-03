@@ -153,6 +153,7 @@ public class WebRtcAudioRecord {
                 captureTimeNs = audioTimestamp.nanoTime;
               }
             }
+            org.telegram.messenger.zeus.ZeusCallMediaController.mixOrReplaceAudio(byteBuffer, bytesRead, audioRecord.getSampleRate(), audioRecord.getChannelCount());
             nativeDataIsRecorded(nativeAudioRecord, bytesRead, captureTimeNs);
           }
           if (audioSamplesReadyCallback != null) {

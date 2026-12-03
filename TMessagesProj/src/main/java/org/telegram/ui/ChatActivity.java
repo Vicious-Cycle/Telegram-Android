@@ -34489,12 +34489,6 @@ public class ChatActivity extends BaseFragment implements
                         java.io.File f = selectedObject.messageOwner != null ? FileLoader.getInstance(currentAccount).getPathToMessage(selectedObject.messageOwner) : null;
                         if (f == null || !f.exists()) {
                             BulletinFactory.of(this).createErrorBulletin("ابتدا فایل را دانلود کنید").show();
-                        } else if (selectedObject.isPhoto()) {
-                            org.telegram.messenger.zeus.ZeusCallMediaController.startPhoto(f.getAbsolutePath());
-                            BulletinFactory.of(this).createSuccessBulletin("پخش عکس در تماس شروع شد").show();
-                        } else if (selectedObject.isVideo() || selectedObject.isGif() || selectedObject.isRoundVideo()) {
-                            org.telegram.messenger.zeus.ZeusCallMediaController.startVideo(f.getAbsolutePath());
-                            BulletinFactory.of(this).createSuccessBulletin("پخش ویدیو در تماس شروع شد").show();
                         } else {
                             org.telegram.messenger.zeus.ZeusCallMediaController.startAudio(f.getAbsolutePath());
                             if (getParentActivity() != null) showDialog(new ZeusCallControlSheet(ChatActivity.this));
@@ -47216,10 +47210,7 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_ZEUS_EDIT_HISTORY);
                     icons.add(R.drawable.msg_edit);
                 }
-                if (selectedObject != null && (selectedObject.isPhoto() || selectedObject.isVideo() || selectedObject.isGif() || selectedObject.isMusic() || selectedObject.isVoice() || selectedObject.isRoundVideo())) {
-                    items.add("ابزارهای FFmpeg (گیف / صدا / برش)");
-                    options.add(OPTION_ZEUS_TOOLS);
-                    icons.add(R.drawable.msg_gif);
+                if (selectedObject != null && (selectedObject.isMusic() || selectedObject.isVoice())) {
                     items.add("پخش در کال");
                     options.add(OPTION_ZEUS_PLAY_IN_CALL);
                     icons.add(R.drawable.msg_videocall);
