@@ -13698,9 +13698,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         String dcStr = dcId > 0 ? ("DC " + dcId) : "DC ?";
                         if (userId != 0) {
                             String ageStr = getEstimatedAccountAge(userId);
-                            detailCell.setTextAndValue(targetNumericId + "  |  " + dcStr + "  |  " + ageStr, "آیدی عددی، دیتاسنتر و سن اکانت (برای کپی کلیک کنید)", true);
+                            detailCell.setTextAndValue(targetNumericId + " · " + dcStr + " · " + ageStr, "ID · DC · Age", true);
                         } else {
-                            detailCell.setTextAndValue(targetNumericId + "  |  " + dcStr, "آیدی عددی و دیتاسنتر (برای کپی کلیک کنید)", true);
+                            detailCell.setTextAndValue(targetNumericId + " · " + dcStr, "ID · DC", true);
                         }
                     } else if (position == birthdayRow) {
                         TLRPC.UserFull userFull = getMessagesController().getUserFull(userId);
