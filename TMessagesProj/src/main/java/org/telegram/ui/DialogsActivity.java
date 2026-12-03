@@ -3376,6 +3376,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             zeusDownloadsItem.setOnClickListener(v -> presentFragment(new ZeusDownloadsActivity()));
 
             final ActionBarMenuItem zeusGhostItem = menu.addItem(998, R.drawable.ghost);
+            zeusGhostItem.setTag("zeusGhostItem");
+            if (zeusGhostItem.getIconView() != null) {
+                zeusGhostItem.getIconView().setScaleX(0.8f);
+                zeusGhostItem.getIconView().setScaleY(0.8f);
+            }
             zeusGhostItem.setIconColor(org.telegram.messenger.ZeusConfig.ghostMode ? 0xFF4ADE80 : Theme.getColor(Theme.key_actionBarDefaultIcon));
             zeusGhostItem.setContentDescription("حالت روح");
             zeusGhostItem.setOnClickListener(v -> {
@@ -6992,6 +6997,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (actionBar != null && actionBar.createMenu() != null) {
+            ActionBarMenuItem ghostItem = actionBar.createMenu().getItem(998);
+            if (ghostItem != null) {
+                ghostItem.setIconColor(org.telegram.messenger.ZeusConfig.ghostMode ? 0xFF4ADE80 : Theme.getColor(Theme.key_actionBarDefaultIcon));
+            }
+        }
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }
