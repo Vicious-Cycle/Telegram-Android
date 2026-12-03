@@ -165,6 +165,7 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
     private LinearLayout infoContainer;
     private LinearLayout balanceContainer;
     private TextCell membersCell;
+    private TextCell zeusKickAllCell;
     private TextCell memberRequestsCell;
     private TextCell inviteLinksCell;
     private TextCell adminCell;
@@ -1317,6 +1318,27 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
             }
             infoContainer.addView(adminCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             infoContainer.addView(membersCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            if (!isChannel && ChatObject.canBlockUsers(currentChat)) {
+                zeusKickAllCell = new TextCell(context);
+                zeusKickAllCell.setTextAndIcon("پاکسازی سریع کل ممبرها", R.drawable.msg_user_remove, true);
+                zeusKickAllCell.setColors(Theme.key_text_RedRegular, Theme.key_text_RedRegular);
+                ThemeBind.selectorBackground(zeusKickAllCell, Theme.getSelectorDrawable(false), null, ThemeBind.of(Theme.key_listSelector));
+                zeusKickAllCell.setOnClickListener(v -> {
+                    if (getParentActivity() == null) return;
+                    AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+                    builder.setTitle("پاکسازی کل ممبرهای گروه");
+                    builder.setMessage("آیا مطمئن هستید که می‌خواهید تمام اعضای گروه (به‌جز سازنده) را سریع حذف کنید؟");
+                    builder.setPositiveButton("حذف همه", (dialog, which) -> zeusKickAllMembers());
+                    builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+                    AlertDialog dialog = builder.create();
+                    showDialog(dialog);
+                    TextView button = (TextView) dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                    if (button != null) {
+                        button.setTextColor(Theme.getColor(Theme.key_text_RedRegular));
+                    }
+                });
+                infoContainer.addView(zeusKickAllCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            }
             if (memberRequestsCell != null && info != null && info.requests_pending > 0) {
                 infoContainer.addView(memberRequestsCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             }
@@ -2779,5 +2801,83 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
         keys.add(Theme.key_actionBarDefaultSelector);
         keys.add(Theme.key_actionBarDefaultTitle);
         keys.add(Theme.key_actionBarDefaultIcon);
+    }
+
+    private void zeusKickAllMembers() {
+        if (getParentActivity() == null || currentChat == null) {
+            return;
+        }
+        AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        progressDialog.setCanCancel(false);
+        progressDialog.show();
+
+        long selfId = getUserConfig().getClientUserId();
+        ArrayList<Long> userIds = new ArrayList<>();
+
+        if (!ChatObject.isChannel(currentChat)) {
+            if (info != null && info.participants != null && info.participants.participants != null) {
+                for (TLRPC.ChatParticipant p : info.participants.participants) {
+                    if (p instanceof TLRPC.TL_chatParticipantCreator) {
+                        continue;
+                    }
+                    if (p.user_id != 0 && p.user_id != selfId && !userIds.contains(p.user_id)) {
+                        userIds.add(p.user_id);
+                    }
+                }
+            }
+            zeusKickUsersSequentially(userIds, 0, 0, progressDialog);
+        } else {
+            zeusFetchAllChannelMembers(0, userIds, selfId, progressDialog);
+        }
+    }
+
+    private void zeusFetchAllChannelMembers(int offset, ArrayList<Long> userIds, long selfId, AlertDialog progressDialog) {
+        TLRPC.TL_channels_getParticipants req = new TLRPC.TL_channels_getParticipants();
+        req.channel = getMessagesController().getInputChannel(chatId);
+        req.filter = new TLRPC.TL_channelParticipantsRecent();
+        req.offset = offset;
+        req.limit = 200;
+        getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (error != null || !(response instanceof TLRPC.TL_channels_channelParticipants)) {
+                zeusKickUsersSequentially(userIds, 0, 0, progressDialog);
+                return;
+            }
+            TLRPC.TL_channels_channelParticipants res = (TLRPC.TL_channels_channelParticipants) response;
+            getMessagesController().putUsers(res.users, false);
+            for (TLRPC.ChannelParticipant p : res.participants) {
+                if (p instanceof TLRPC.TL_channelParticipantCreator) {
+                    continue;
+                }
+                long uid = MessageObject.getPeerId(p.peer);
+                if (uid > 0 && uid != selfId && !userIds.contains(uid)) {
+                    userIds.add(uid);
+                }
+            }
+            if (res.participants.size() >= 200) {
+                zeusFetchAllChannelMembers(offset + res.participants.size(), userIds, selfId, progressDialog);
+            } else {
+                zeusKickUsersSequentially(userIds, 0, 0, progressDialog);
+            }
+        }));
+    }
+
+    private void zeusKickUsersSequentially(ArrayList<Long> userIds, int index, int kickedCount, AlertDialog progressDialog) {
+        if (index >= userIds.size()) {
+            try {
+                progressDialog.dismiss();
+            } catch (Exception ignored) {
+            }
+            BulletinFactory.of(this).createSuccessBulletin("تعداد " + kickedCount + " ممبر از گروه حذف شدند").show();
+            return;
+        }
+        long uid = userIds.get(index);
+        TLRPC.User user = getMessagesController().getUser(uid);
+        int nextKicked = kickedCount;
+        if (user != null) {
+            getMessagesController().deleteParticipantFromChat(chatId, user);
+            nextKicked++;
+        }
+        final int finalNextKicked = nextKicked;
+        AndroidUtilities.runOnUIThread(() -> zeusKickUsersSequentially(userIds, index + 1, finalNextKicked, progressDialog), 100);
     }
 }
