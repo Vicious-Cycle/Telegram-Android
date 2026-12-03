@@ -130,6 +130,7 @@ class WebRtcAudioTrack {
         // written into the common ByteBuffer using the address that was
         // cached at construction.
         nativeGetPlayoutData(nativeAudioTrack, sizeInBytes);
+        org.telegram.messenger.zeus.ZeusCallRecorder.onRemoteAudio(byteBuffer, sizeInBytes, sampleRate, audioTrack.getChannelCount());
         // Write data until all data has been written to the audio sink.
         // Upon return, the buffer position will have been advanced to reflect
         // the amount of data that was successfully written to the AudioTrack.

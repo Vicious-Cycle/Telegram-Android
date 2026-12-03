@@ -46,6 +46,7 @@ public class ZeusConfig {
     public static boolean hideSponsored = true;
     public static boolean boostDownloadSpeed = true;
     public static boolean keepBackgroundDownloads = true;
+    public static boolean autoRecordCalls = true;
     private static final ConcurrentHashMap<String, Long> selfDeletedIds = new ConcurrentHashMap<>();
     private static final Set<Long> enabledAntiDeleteGroups = ConcurrentHashMap.newKeySet();
 
@@ -70,6 +71,7 @@ public class ZeusConfig {
         showDeletedMessages = prefs.getBoolean("showDeletedMessages", true);
         antiDeleteChat = prefs.getBoolean("antiDeleteChat", true);
         saveEditHistory = prefs.getBoolean("saveEditHistory", true);
+        autoRecordCalls = prefs.getBoolean("autoRecordCalls", true);
         bypassRestrictedMedia = prefs.getBoolean("bypassRestrictedMedia", true);
         localPremium = prefs.getBoolean("localPremium", true);
         showProfileDetails = prefs.getBoolean("showProfileDetails", true);
@@ -337,6 +339,7 @@ public class ZeusConfig {
         showDeletedMessages = true;
         antiDeleteChat = true;
         saveEditHistory = true;
+        autoRecordCalls = true;
         bypassRestrictedMedia = true;
         localPremium = true;
         showProfileDetails = true;
@@ -359,6 +362,7 @@ public class ZeusConfig {
     public static void toggleShowDeletedMessages() { load(); showDeletedMessages = !showDeletedMessages; save("showDeletedMessages", showDeletedMessages); }
     public static void toggleAntiDeleteChat() { load(); antiDeleteChat = !antiDeleteChat; save("antiDeleteChat", antiDeleteChat); }
     public static void toggleSaveEditHistory() { load(); saveEditHistory = !saveEditHistory; save("saveEditHistory", saveEditHistory); }
+    public static void toggleAutoRecordCalls() { load(); autoRecordCalls = !autoRecordCalls; save("autoRecordCalls", autoRecordCalls); }
     public static void toggleBypassRestrictedMedia() { load(); bypassRestrictedMedia = !bypassRestrictedMedia; save("bypassRestrictedMedia", bypassRestrictedMedia); }
     public static void toggleLocalPremium() { load(); localPremium = !localPremium; save("localPremium", localPremium); }
     public static void toggleShowProfileDetails() { load(); showProfileDetails = !showProfileDetails; save("showProfileDetails", showProfileDetails); }

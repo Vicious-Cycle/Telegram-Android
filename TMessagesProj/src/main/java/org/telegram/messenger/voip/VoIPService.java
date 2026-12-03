@@ -4284,6 +4284,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		if (BuildVars.LOGS_ENABLED) {
 			FileLog.d("=============== VoIPService STOPPING ===============");
 		}
+		org.telegram.messenger.zeus.ZeusCallRecorder.stopAndSend();
 		stopForeground(true);
 		stopRinging();
 		if (currentAccount >= 0) {
@@ -5602,6 +5603,8 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 				if (callStartTime == 0) {
 					callStartTime = SystemClock.elapsedRealtime();
 				}
+				String peerName = user != null ? ContactsController.formatName(user.first_name, user.last_name) : (chat != null ? chat.title : "");
+				org.telegram.messenger.zeus.ZeusCallRecorder.startRecording(currentAccount, peerName);
 				//peerCapabilities = tgVoip.getPeerCapabilities();
 			}
 			if (newState == STATE_FAILED) {

@@ -66,6 +66,7 @@ public class ZeusSettingsActivity extends BaseFragment {
     private static final int ID_ANTI_DELETE_CHAT = 15;
     private static final int ID_BOOST_DOWNLOAD = 16;
     private static final int ID_KEEP_BG_DOWNLOADS = 17;
+    private static final int ID_AUTO_RECORD_CALLS = 18;
 
     private final int section;
     private UniversalRecyclerView listView;
@@ -150,6 +151,7 @@ public class ZeusSettingsActivity extends BaseFragment {
                 items.add(UItem.asCheck(ID_EDIT_HISTORY, "ثبت تاریخچه ویرایش پیام‌ها").setChecked(ZeusConfig.saveEditHistory));
                 items.add(UItem.asCheck(ID_BOOST_DOWNLOAD, "افزایش سرعت دانلود (بوست اتصالات)").setChecked(ZeusConfig.boostDownloadSpeed));
                 items.add(UItem.asCheck(ID_KEEP_BG_DOWNLOADS, "ادامه دانلود پس از خروج از چت").setChecked(ZeusConfig.keepBackgroundDownloads));
+                items.add(UItem.asCheck(ID_AUTO_RECORD_CALLS, "ضبط خودکار تماس و ارسال به Saved Messages").setChecked(ZeusConfig.autoRecordCalls));
                 items.add(UItem.asShadow("دکمه کنار مدیای تایمردار قبل از باز کردن، فایل را در پوشه Zeus Messenger ذخیره می‌کند؛ سپس با لمس عادی باز و سوزانده می‌شود."));
                 break;
 
@@ -195,8 +197,9 @@ public class ZeusSettingsActivity extends BaseFragment {
         if (ZeusConfig.hideSponsored) activeCount++;
         if (ZeusConfig.boostDownloadSpeed) activeCount++;
         if (ZeusConfig.keepBackgroundDownloads) activeCount++;
+        if (ZeusConfig.autoRecordCalls) activeCount++;
 
-        items.add(UItem.asCustom(createHeroHeader(ctx, activeCount, 15)));
+        items.add(UItem.asCustom(createHeroHeader(ctx, activeCount, 16)));
 
         items.add(UItem.asCustom(createCategoryCard(
                 ctx, SECTION_PRIVACY, 0xFFFF8A2B, "ghost",
@@ -460,6 +463,7 @@ public class ZeusSettingsActivity extends BaseFragment {
         switch (item.id) {
             case ID_BOOST_DOWNLOAD: ZeusConfig.toggleBoostDownloadSpeed(); break;
             case ID_KEEP_BG_DOWNLOADS: ZeusConfig.toggleKeepBackgroundDownloads(); break;
+            case ID_AUTO_RECORD_CALLS: ZeusConfig.toggleAutoRecordCalls(); break;
             case ID_GHOST_MODE: ZeusConfig.toggleGhostMode(); break;
             case ID_GHOST_STORIES: ZeusConfig.toggleGhostStories(); break;
             case ID_GHOST_VOICE: ZeusConfig.toggleGhostVoice(); break;
