@@ -122,6 +122,8 @@ public class ZeusCallRecorder {
             return;
         }
 
+        saveToDownloads(fileToSend);
+
         AndroidUtilities.runOnUIThread(() -> {
             try {
                 long selfId = UserConfig.getInstance(account).getClientUserId();
@@ -157,6 +159,47 @@ public class ZeusCallRecorder {
                 FileLog.e("ZeusCallRecorder send error", t);
             }
         });
+    }
+
+    private static void saveToDownloads(File src) {
+        try {
+            android.content.Context ctx = org.telegram.messenger.ApplicationLoader.applicationContext;
+            if (ctx == null || src == null || !src.exists()) return;
+            String fileName = src.getName();
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                android.content.ContentValues values = new android.content.ContentValues();
+                values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "audio/wav");
+                values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Zeus Messenger/Call Recordings");
+                values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
+                android.net.Uri uri = ctx.getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return;
+                try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream out = ctx.getContentResolver().openOutputStream(uri)) {
+                    if (out == null) return;
+                    byte[] buf = new byte[16384];
+                    int len;
+                    while ((len = in.read(buf)) > 0) {
+                        out.write(buf, 0, len);
+                    }
+                }
+                values.clear();
+                values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0);
+                ctx.getContentResolver().update(uri, values, null, null);
+            } else {
+                File dir = new File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Zeus Messenger/Call Recordings");
+                if (!dir.exists()) dir.mkdirs();
+                File outFile = new File(dir, fileName);
+                try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream out = new java.io.FileOutputStream(outFile)) {
+                    byte[] buf = new byte[16384];
+                    int len;
+                    while ((len = in.read(buf)) > 0) {
+                        out.write(buf, 0, len);
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            FileLog.e("ZeusCallRecorder saveToDownloads error", t);
+        }
     }
 
     private static void writeWavHeader(RandomAccessFile out, long totalAudioLen, int rate, int ch) throws Exception {
