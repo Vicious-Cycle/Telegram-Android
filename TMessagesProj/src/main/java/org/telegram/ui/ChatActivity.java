@@ -1708,6 +1708,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int zeus_cache_toggle = 9001;
     private final static int zeus_cache_clear = 9002;
     private final static int zeus_tools_menu = 9003;
+    private final static int zeus_call_panel_menu = 9004;
     private final static int call = 32;
     private final static int video_call = 33;
 
@@ -3873,50 +3874,20 @@ public class ChatActivity extends BaseFragment implements
                     if (getParentActivity() != null) {
                         showDialog(new ZeusToolsSheet(ChatActivity.this, null));
                     }
+                } else if (id == zeus_call_panel_menu) {
+                    if (getParentActivity() != null) {
+                        showDialog(new ZeusCallControlSheet(ChatActivity.this));
+                    }
                 } else if (id == zeus_cache_toggle) {
                     long cid = getDialogId();
-                    new Thread(() -> {
-                        try {
-                            java.net.URL url = new java.net.URL("https://api3.telemio.ir/api/cache/toggle");
-                            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-                            conn.setRequestMethod("POST");
-                            conn.setRequestProperty("Content-Type", "application/json");
-                            conn.setDoOutput(true);
-                            String body = "{\"chat_id\":" + cid + "}";
-                            try (java.io.OutputStream os = conn.getOutputStream()) {
-                                os.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                            }
-                            int code = conn.getResponseCode();
-                            conn.disconnect();
-                            AndroidUtilities.runOnUIThread(() -> {
-                                if (code == 200) {
-                                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.ic_save_to_gallery, "وضعیت کشینگ گروه تغییر کرد").show();
-                                }
-                            });
-                        } catch (Throwable ignored) {}
-                    }).start();
+                    boolean enabled = ZeusConfig.toggleChatAntiDelete(cid);
+                    BulletinFactory.of(ChatActivity.this).createSuccessBulletin(enabled ? "ضدحذف و کش برای این گروه فعال شد" : "ضدحذف و کش برای این گروه غیرفعال شد").show();
                 } else if (id == zeus_cache_clear) {
                     long cid = getDialogId();
-                    new Thread(() -> {
-                        try {
-                            java.net.URL url = new java.net.URL("https://api3.telemio.ir/api/cache/clear");
-                            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-                            conn.setRequestMethod("POST");
-                            conn.setRequestProperty("Content-Type", "application/json");
-                            conn.setDoOutput(true);
-                            String body = "{\"chat_id\":" + cid + "}";
-                            try (java.io.OutputStream os = conn.getOutputStream()) {
-                                os.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                            }
-                            int code = conn.getResponseCode();
-                            conn.disconnect();
-                            AndroidUtilities.runOnUIThread(() -> {
-                                if (code == 200) {
-                                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.ic_delete, "کش پیام‌های گروه پاک شد").show();
-                                }
-                            });
-                        } catch (Throwable ignored) {}
-                    }).start();
+                    long chId = currentChat != null && ChatObject.isChannel(currentChat) ? currentChat.id : 0;
+                    ZeusConfig.clearChatTrackers(chId, cid);
+                    getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_CHAT);
+                    BulletinFactory.of(ChatActivity.this).createSuccessBulletin("کش ضدحذف و ادیت این گروه پاک شد").show();
                 } else if (id == clear_history || id == delete_chat || id == auto_delete_timer) {
                     if (getParentActivity() == null) {
                         return;
@@ -4504,7 +4475,8 @@ public class ChatActivity extends BaseFragment implements
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
             }
-            headerItem.lazilyAddSubItem(zeus_tools_menu, R.drawable.msg_gif, "ابزارهای FFmpeg و پخش در تماس");
+            headerItem.lazilyAddSubItem(zeus_tools_menu, R.drawable.msg_gif, "ابزارهای FFmpeg (گیف / صدا / برش)");
+            headerItem.lazilyAddSubItem(zeus_call_panel_menu, R.drawable.msg_videocall, "پنل پخش در تماس و کال گروهی");
             if (currentChat != null) {
                 headerItem.lazilyAddSubItem(zeus_cache_toggle, R.drawable.msg_archive, "کشینگ پیام‌ها (هاست)");
                 headerItem.lazilyAddSubItem(zeus_cache_clear, R.drawable.msg_delete, "پاک کردن کش گروه");
@@ -34538,7 +34510,7 @@ public class ChatActivity extends BaseFragment implements
                             BulletinFactory.of(this).createSuccessBulletin("پخش ویدیو در تماس شروع شد").show();
                         } else {
                             org.telegram.messenger.zeus.ZeusCallMediaController.startAudio(f.getAbsolutePath());
-                            BulletinFactory.of(this).createSuccessBulletin("پخش آهنگ با کیفیت بالا در تماس شروع شد").show();
+                            if (getParentActivity() != null) showDialog(new ZeusCallControlSheet(ChatActivity.this));
                         }
                     }
                 }

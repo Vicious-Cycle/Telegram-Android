@@ -6,6 +6,10 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
@@ -18,14 +22,15 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.voip.Instance;
 import org.telegram.messenger.voip.VoIPService;
+import org.telegram.messenger.zeus.plugins.ZeusPluginManager;
 
+import java.io.File;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * Streams high-quality Photo, Video, or Music directly into an active 1-on-1 or Group Call.
- * - Audio is decoded via MediaExtractor/MediaCodec to PCM and injected into WebRtcAudioRecord.
- * - Photo/Video is rendered onto SurfaceTextureHelper's Surface via VideoCapturerDevice.
+ * Privacy-first, high-quality Photo, Video, and Music streamer for 1-on-1 & Group Calls.
+ * Guarantees zero accidental mic/camera leak when media mode is active or stopped.
  */
 public class ZeusCallMediaController {
 
@@ -36,11 +41,13 @@ public class ZeusCallMediaController {
 
     private static volatile int currentMode = MODE_NONE;
     private static volatile String mediaPath = null;
-    private static volatile boolean mixMicWithMusic = false;
+    private static volatile boolean paused = false;
+    private static volatile boolean mixMicWithMusic = false; // false = hard-lock real mic!
+    private static volatile boolean localMonitor = false;
     private static volatile float musicVolume = 1.0f;
+    private static volatile long lastWebRtcHookTime = 0L;
 
-    // PCM ring buffer for WebRtcAudioRecord injection (short samples)
-    private static final int RING_CAPACITY = 48000 * 4; // ~2 sec stereo @ 48kHz
+    private static final int RING_CAPACITY = 48000 * 4;
     private static final short[] pcmRing = new short[RING_CAPACITY];
     private static int ringReadPos = 0;
     private static int ringWritePos = 0;
@@ -51,8 +58,8 @@ public class ZeusCallMediaController {
     private static volatile int targetChannels = 1;
     private static volatile boolean audioDecoderRunning = false;
     private static Thread audioDecoderThread;
+    private static AudioTrack monitorTrack;
 
-    // Photo/Video surface renderer
     private static volatile Surface videoSurface;
     private static volatile int videoWidth = 1280;
     private static volatile int videoHeight = 720;
@@ -69,12 +76,39 @@ public class ZeusCallMediaController {
         return currentMode;
     }
 
+    public static String getMediaName() {
+        if (mediaPath == null) return "هیچ فایلی انتخاب نشده";
+        return new File(mediaPath).getName();
+    }
+
+    public static boolean isPaused() {
+        return paused;
+    }
+
+    public static void setPaused(boolean p) {
+        paused = p;
+        if (mediaPlayer != null) {
+            try {
+                if (p && mediaPlayer.isPlaying()) mediaPlayer.pause();
+                else if (!p && !mediaPlayer.isPlaying()) mediaPlayer.start();
+            } catch (Throwable ignored) {}
+        }
+    }
+
     public static boolean hasVideoOrPhoto() {
         return currentMode == MODE_PHOTO || currentMode == MODE_VIDEO;
     }
 
+    public static boolean isAudioMode() {
+        return currentMode == MODE_AUDIO || currentMode == MODE_VIDEO;
+    }
+
     public static boolean isAudioPlaying() {
-        return audioDecoderRunning && (currentMode == MODE_AUDIO || currentMode == MODE_VIDEO);
+        return !paused && audioDecoderRunning && isAudioMode();
+    }
+
+    public static boolean isWebRtcHookAlive() {
+        return (System.currentTimeMillis() - lastWebRtcHookTime) < 2000L;
     }
 
     public static void setMixMicWithMusic(boolean mix) {
@@ -85,33 +119,88 @@ public class ZeusCallMediaController {
         return mixMicWithMusic;
     }
 
+    public static void setLocalMonitor(boolean monitor) {
+        localMonitor = monitor;
+        if (!monitor) {
+            stopMonitorTrack();
+        }
+    }
+
+    public static boolean isLocalMonitor() {
+        return localMonitor;
+    }
+
     public static void setMusicVolume(float vol) {
-        musicVolume = Math.max(0f, Math.min(2f, vol));
+        musicVolume = Math.max(0f, Math.min(1.5f, vol));
+    }
+
+    public static float getMusicVolume() {
+        return musicVolume;
     }
 
     public static void startAudio(String path) {
-        stop();
+        stopInternal(false);
         if (path == null) return;
         mediaPath = path;
+        paused = false;
         currentMode = MODE_AUDIO;
+        unmuteCallMic();
         startAudioDecoder(path);
     }
 
     public static void startPhoto(String path) {
-        stop();
+        stopInternal(false);
         if (path == null) return;
         mediaPath = path;
+        paused = false;
         currentMode = MODE_PHOTO;
         activateCallVideo();
     }
 
     public static void startVideo(String path) {
-        stop();
+        stopInternal(false);
         if (path == null) return;
         mediaPath = path;
+        paused = false;
         currentMode = MODE_VIDEO;
+        unmuteCallMic();
         startAudioDecoder(path);
         activateCallVideo();
+    }
+
+    public static void stop() {
+        stopInternal(true);
+    }
+
+    private static void stopInternal(boolean muteMicAfterStop) {
+        int prevMode = currentMode;
+        currentMode = MODE_NONE;
+        paused = false;
+        mediaPath = null;
+        stopAudioDecoder();
+        stopMonitorTrack();
+        detachVideoSurface();
+        AndroidUtilities.runOnUIThread(() -> {
+            VoIPService svc = VoIPService.getSharedInstance();
+            if (svc != null) {
+                if (prevMode == MODE_PHOTO || prevMode == MODE_VIDEO) {
+                    svc.setVideoState(false, Instance.VIDEO_STATE_INACTIVE);
+                }
+                if (muteMicAfterStop && !mixMicWithMusic) {
+                    // Privacy safety: auto-mute real mic when playback stops so voice never leaks
+                    svc.setMicMute(true, false, false);
+                }
+            }
+        });
+    }
+
+    private static void unmuteCallMic() {
+        AndroidUtilities.runOnUIThread(() -> {
+            VoIPService svc = VoIPService.getSharedInstance();
+            if (svc != null && svc.isMicMute()) {
+                svc.setMicMute(false, false, false);
+            }
+        });
     }
 
     private static void activateCallVideo() {
@@ -123,44 +212,39 @@ public class ZeusCallMediaController {
         });
     }
 
-    public static void stop() {
-        int prevMode = currentMode;
-        currentMode = MODE_NONE;
-        mediaPath = null;
-        stopAudioDecoder();
-        detachVideoSurface();
-        if (prevMode == MODE_PHOTO || prevMode == MODE_VIDEO) {
-            AndroidUtilities.runOnUIThread(() -> {
-                VoIPService svc = VoIPService.getSharedInstance();
-                if (svc != null) {
-                    svc.setVideoState(false, Instance.VIDEO_STATE_INACTIVE);
-                }
-            });
-        }
-    }
-
     // --- Called from WebRtcAudioRecord.AudioRecordThread ---
 
-    public static void setAudioFormat(int sampleRate, int channels) {
-        if (sampleRate > 0) targetSampleRate = sampleRate;
-        if (channels > 0) targetChannels = channels;
-    }
-
     public static void mixOrReplaceAudio(ByteBuffer byteBuffer, int bytesRead, int sampleRate, int channels) {
-        if (!isAudioPlaying() || byteBuffer == null || bytesRead <= 0) {
+        lastWebRtcHookTime = System.currentTimeMillis();
+        if (!isAudioMode() || byteBuffer == null || bytesRead <= 0) {
             return;
         }
-        setAudioFormat(sampleRate, channels);
+        if (sampleRate > 0) targetSampleRate = sampleRate;
+        if (channels > 0) targetChannels = channels;
+
+        byteBuffer.order(ByteOrder.LITTLE_ENDIAN);
         int samplesNeeded = bytesRead / 2;
+
+        // Privacy lock: if real mic is NOT mixed, zero out mic buffer first so real voice NEVER leaks even while paused/buffering
+        if (!mixMicWithMusic) {
+            for (int i = 0; i < samplesNeeded; i++) {
+                byteBuffer.putShort(i * 2, (short) 0);
+            }
+        }
+
+        if (paused || !audioDecoderRunning) {
+            return;
+        }
+
         short[] musicBuf = new short[samplesNeeded];
         int got = readRing(musicBuf, samplesNeeded);
         if (got <= 0) {
             return;
         }
-        byteBuffer.order(ByteOrder.LITTLE_ENDIAN);
-        for (int i = 0; i < samplesNeeded; i++) {
+
+        for (int i = 0; i < got; i++) {
             int offset = i * 2;
-            short musicSample = i < got ? (short) Math.max(-32768, Math.min(32767, Math.round(musicBuf[i] * musicVolume))) : 0;
+            short musicSample = (short) Math.max(-32768, Math.min(32767, Math.round(musicBuf[i] * musicVolume)));
             if (mixMicWithMusic) {
                 short micSample = byteBuffer.getShort(offset);
                 int mixed = micSample + musicSample;
@@ -170,6 +254,45 @@ public class ZeusCallMediaController {
             } else {
                 byteBuffer.putShort(offset, musicSample);
             }
+        }
+
+        if (localMonitor) {
+            writeMonitor(musicBuf, got, targetSampleRate, targetChannels);
+        }
+    }
+
+    private static void writeMonitor(short[] samples, int count, int rate, int ch) {
+        try {
+            if (monitorTrack == null) {
+                int chMask = ch == 1 ? AudioFormat.CHANNEL_OUT_MONO : AudioFormat.CHANNEL_OUT_STEREO;
+                int minBuf = AudioTrack.getMinBufferSize(rate, chMask, AudioFormat.ENCODING_PCM_16BIT);
+                monitorTrack = new AudioTrack(
+                        new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_MEDIA)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .build(),
+                        new AudioFormat.Builder()
+                                .setSampleRate(rate)
+                                .setChannelMask(chMask)
+                                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                .build(),
+                        Math.max(minBuf, count * 4),
+                        AudioTrack.MODE_STREAM,
+                        AudioManager.AUDIO_SESSION_ID_GENERATE
+                );
+                monitorTrack.play();
+            }
+            monitorTrack.write(samples, 0, count);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void stopMonitorTrack() {
+        if (monitorTrack != null) {
+            try {
+                monitorTrack.stop();
+                monitorTrack.release();
+            } catch (Throwable ignored) {}
+            monitorTrack = null;
         }
     }
 
@@ -214,7 +337,6 @@ public class ZeusCallMediaController {
         audioDecoderThread = new Thread(() -> {
             while (audioDecoderRunning && path.equals(mediaPath)) {
                 decodeAudioOnce(path);
-                // Loop playback while active
                 if (!audioDecoderRunning || !path.equals(mediaPath)) break;
             }
         }, "ZeusCallAudioDecoder");
@@ -248,6 +370,7 @@ public class ZeusCallMediaController {
             }
             if (audioTrack < 0 || format == null) {
                 audioDecoderRunning = false;
+                ZeusPluginManager.showToast("تراک صوتی قابل پخش در این فایل پیدا نشد");
                 return;
             }
             extractor.selectTrack(audioTrack);
@@ -264,14 +387,13 @@ public class ZeusCallMediaController {
             boolean sawOutputEOS = false;
 
             while (!sawOutputEOS && audioDecoderRunning && path.equals(mediaPath)) {
-                // Pace decoder to avoid overflowing ring buffer
+                if (paused) {
+                    try { Thread.sleep(30); } catch (InterruptedException e) { break; }
+                    continue;
+                }
                 synchronized (ringLock) {
                     if (ringAvailable > RING_CAPACITY / 2) {
-                        try {
-                            Thread.sleep(15);
-                        } catch (InterruptedException e) {
-                            break;
-                        }
+                        try { Thread.sleep(15); } catch (InterruptedException e) { break; }
                         continue;
                     }
                 }
@@ -320,6 +442,7 @@ public class ZeusCallMediaController {
         } catch (Throwable t) {
             FileLog.e("ZeusCallMediaController decodeAudioOnce error", t);
             audioDecoderRunning = false;
+            ZeusPluginManager.showToast("خطا در کدگشایی صدا: " + (t.getMessage() != null ? t.getMessage() : "فرمت پشتیبانی نشد"));
         } finally {
             if (codec != null) {
                 try {
@@ -344,12 +467,7 @@ public class ZeusCallMediaController {
         for (int f = 0; f < dstFrames; f++) {
             int sFrame = Math.min(srcFrames - 1, (int) (f * ratio));
             int sIdx = sFrame * srcCh;
-            short mono;
-            if (srcCh == 1) {
-                mono = src[sIdx];
-            } else {
-                mono = (short) (((int) src[sIdx] + (int) src[sIdx + 1]) / 2);
-            }
+            short mono = (srcCh == 1) ? src[sIdx] : (short) (((int) src[sIdx] + (int) src[sIdx + 1]) / 2);
             if (dstCh == 1) {
                 dst[f] = mono;
             } else {
@@ -360,7 +478,7 @@ public class ZeusCallMediaController {
         writeRing(dst, dst.length);
     }
 
-    // --- Called from VideoCapturerDevice ---
+    // --- Video/Photo Surface ---
 
     public static void attachVideoSurface(Surface surface, int width, int height) {
         detachVideoSurface();
@@ -425,7 +543,7 @@ public class ZeusCallMediaController {
                     FileLog.e(t);
                 }
                 if (photoRenderRunning && photoRenderHandler != null) {
-                    photoRenderHandler.postDelayed(this, 66); // ~15 fps
+                    photoRenderHandler.postDelayed(this, 66);
                 } else {
                     bmp.recycle();
                 }
@@ -439,9 +557,11 @@ public class ZeusCallMediaController {
             MediaPlayer mp = new MediaPlayer();
             mp.setDataSource(path);
             mp.setSurface(surface);
-            mp.setVolume(0f, 0f); // Audio is injected cleanly via WebRtcAudioRecord
+            mp.setVolume(0f, 0f);
             mp.setLooping(true);
-            mp.setOnPreparedListener(MediaPlayer::start);
+            mp.setOnPreparedListener(player -> {
+                if (!paused) player.start();
+            });
             mp.prepareAsync();
             mediaPlayer = mp;
         } catch (Throwable t) {

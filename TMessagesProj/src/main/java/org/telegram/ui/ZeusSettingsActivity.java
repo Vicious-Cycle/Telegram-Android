@@ -184,6 +184,7 @@ public class ZeusSettingsActivity extends BaseFragment {
                 items.add(UItem.asButton(9202, R.drawable.msg_download, "وارد کردن فایل .py از پوشه Download"));
                 items.add(UItem.asButton(9203, R.drawable.msg_copy, "کپی داکیومنت و پرامپت برای هوش مصنوعی"));
                 items.add(UItem.asButton(9204, R.drawable.msg_download, "ذخیره فایل داکیومنت در Download"));
+                items.add(UItem.asButton(9205, R.drawable.msg_edit, "مشاهده لاگ خطاهای پلاگین‌ها"));
                 ZeusPluginManager pm = ZeusPluginManager.getInstance();
                 List<ZeusPlugin> plugins = pm.getPlugins();
                 items.add(UItem.asHeader("پلاگین‌های نصب‌شده (" + plugins.size() + ")"));
@@ -592,6 +593,17 @@ public class ZeusSettingsActivity extends BaseFragment {
                         cm.setPrimaryClip(ClipData.newPlainText("Zeus Plugin Docs", ZeusPythonPluginEngine.getAiDocsText()));
                         BulletinFactory.of(this).createSuccessBulletin("داکیومنت کامل کپی شد! به هوش مصنوعی بدهید").show();
                     }
+                }
+                return;
+            }
+            case 9205: {
+                if (getParentActivity() != null) {
+                    new AlertDialog.Builder(getParentActivity())
+                            .setTitle("لاگ خطاهای پلاگین‌ها")
+                            .setMessage(ZeusPythonPluginEngine.getPluginLogsText())
+                            .setPositiveButton("بستن", null)
+                            .setNegativeButton("پاک کردن لاگ", (d, w) -> ZeusPythonPluginEngine.clearPluginLogs())
+                            .show();
                 }
                 return;
             }

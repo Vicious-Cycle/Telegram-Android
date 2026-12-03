@@ -17922,17 +17922,64 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     protected void deleteMessagesByPush(long dialogId, ArrayList<Integer> ids, long channelId) {
-        if (ZeusConfig.showDeletedMessages && dialogId != getUserConfig().getClientUserId() && (channelId == 0 || ChatObject.isMegagroup(getChat(channelId)))) {
-            ArrayList<Integer> keepIds = new ArrayList<>();
+        if (ZeusConfig.showDeletedMessages && ZeusConfig.isChatAntiDeleteEnabled(dialogId) && ZeusConfig.isChatAntiDeleteEnabled(-channelId) && dialogId != getUserConfig().getClientUserId() && (channelId == 0 || ChatObject.isMegagroup(getChat(channelId)))) {
+            final ArrayList<Integer> keepIds = new ArrayList<>();
+            final ArrayList<Integer> unknownIds = new ArrayList<>();
             for (int i = 0; i < ids.size(); i++) {
                 int id = ids.get(i);
                 if (ZeusConfig.isSelfDeleted(dialogId, id) || ZeusConfig.isSelfDeleted(-channelId, id)) {
                     continue;
                 }
                 MessageObject m = dialogMessagesByIds.get(id);
-                if (m == null || !m.isOutOwner()) {
-                    keepIds.add(id);
+                if (m != null) {
+                    if (!m.isOutOwner()) {
+                        keepIds.add(id);
+                    }
+                } else {
+                    unknownIds.add(id);
                 }
+            }
+            if (!unknownIds.isEmpty()) {
+                final long fDialogId = dialogId;
+                final long fChannelId = channelId;
+                final ArrayList<Integer> copyUnknown = new ArrayList<>(unknownIds);
+                ids.removeAll(unknownIds);
+                getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                    ArrayList<Integer> othersToKeep = new ArrayList<>();
+                    ArrayList<Integer> ownToDelete = new ArrayList<>();
+                    long uid = fChannelId != 0 ? -fChannelId : fDialogId;
+                    for (int i = 0; i < copyUnknown.size(); i++) {
+                        int mid = copyUnknown.get(i);
+                        boolean isOwn = false;
+                        org.telegram.SQLite.SQLiteCursor cursor = null;
+                        try {
+                            cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT out FROM messages_v2 WHERE mid = " + mid + " AND uid = " + uid + " LIMIT 1");
+                            if (cursor.next()) {
+                                isOwn = cursor.intValue(0) == 1;
+                            }
+                        } catch (Throwable ignored) {
+                        } finally {
+                            if (cursor != null) cursor.dispose();
+                        }
+                        if (isOwn) {
+                            ownToDelete.add(mid);
+                        } else {
+                            othersToKeep.add(mid);
+                        }
+                    }
+                    if (!othersToKeep.isEmpty()) {
+                        ZeusConfig.markMessagesDeleted(fChannelId, othersToKeep);
+                        AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_CHAT));
+                    }
+                    if (!ownToDelete.isEmpty()) {
+                        ArrayList<Long> dIds = getMessagesStorage().markMessagesAsDeleted(uid, ownToDelete, false, true, 0, 0);
+                        getMessagesStorage().updateDialogsWithDeletedMessages(uid, fChannelId, ownToDelete, dIds);
+                        AndroidUtilities.runOnUIThread(() -> {
+                            markDialogMessageAsDeleted(uid, ownToDelete);
+                            getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ownToDelete, fChannelId, false, false);
+                        });
+                    }
+                });
             }
             if (!keepIds.isEmpty()) {
                 ZeusConfig.markMessagesDeleted(channelId, keepIds);
@@ -17940,9 +17987,9 @@ public class MessagesController extends BaseController implements NotificationCe
                 AndroidUtilities.runOnUIThread(() -> {
                     getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_CHAT);
                 });
-                if (ids.isEmpty()) {
-                    return;
-                }
+            }
+            if (ids.isEmpty()) {
+                return;
             }
         }
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
@@ -21650,17 +21697,63 @@ public class MessagesController extends BaseController implements NotificationCe
                 long key = deletedMessages.keyAt(a);
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
                 long chId = key < 0 ? -key : 0;
-                if (ZeusConfig.showDeletedMessages && key != getUserConfig().getClientUserId() && (chId == 0 || ChatObject.isMegagroup(getChat(chId)))) {
+                if (ZeusConfig.showDeletedMessages && ZeusConfig.isChatAntiDeleteEnabled(key) && ZeusConfig.isChatAntiDeleteEnabled(-chId) && key != getUserConfig().getClientUserId() && (chId == 0 || ChatObject.isMegagroup(getChat(chId)))) {
                     ArrayList<Integer> keepIds = new ArrayList<>();
+                    ArrayList<Integer> unknownIds = new ArrayList<>();
                     for (int i = 0; i < arrayList.size(); i++) {
                         int id = arrayList.get(i);
                         if (ZeusConfig.isSelfDeleted(key, id) || ZeusConfig.isSelfDeleted(-chId, id)) {
                             continue;
                         }
                         MessageObject m = dialogMessagesByIds.get(id);
-                        if (m == null || !m.isOutOwner()) {
-                            keepIds.add(id);
+                        if (m != null) {
+                            if (!m.isOutOwner()) {
+                                keepIds.add(id);
+                            }
+                        } else {
+                            unknownIds.add(id);
                         }
+                    }
+                    if (!unknownIds.isEmpty()) {
+                        final long fKey = key;
+                        final long fChId = chId;
+                        final ArrayList<Integer> copyUnknown = new ArrayList<>(unknownIds);
+                        arrayList.removeAll(unknownIds);
+                        getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                            ArrayList<Integer> othersToKeep = new ArrayList<>();
+                            ArrayList<Integer> ownToDelete = new ArrayList<>();
+                            for (int i = 0; i < copyUnknown.size(); i++) {
+                                int mid = copyUnknown.get(i);
+                                boolean isOwn = false;
+                                org.telegram.SQLite.SQLiteCursor cursor = null;
+                                try {
+                                    cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT out FROM messages_v2 WHERE mid = " + mid + " AND uid = " + fKey + " LIMIT 1");
+                                    if (cursor.next()) {
+                                        isOwn = cursor.intValue(0) == 1;
+                                    }
+                                } catch (Throwable ignored) {
+                                } finally {
+                                    if (cursor != null) cursor.dispose();
+                                }
+                                if (isOwn) {
+                                    ownToDelete.add(mid);
+                                } else {
+                                    othersToKeep.add(mid);
+                                }
+                            }
+                            if (!othersToKeep.isEmpty()) {
+                                ZeusConfig.markMessagesDeleted(fChId, othersToKeep);
+                                AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_CHAT));
+                            }
+                            if (!ownToDelete.isEmpty()) {
+                                ArrayList<Long> dIds = getMessagesStorage().markMessagesAsDeleted(fKey, ownToDelete, false, true, 0, 0);
+                                getMessagesStorage().updateDialogsWithDeletedMessages(fKey, -fKey, ownToDelete, dIds);
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    markDialogMessageAsDeleted(fKey, ownToDelete);
+                                    getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ownToDelete, fChId, false, false);
+                                });
+                            }
+                        });
                     }
                     if (!keepIds.isEmpty()) {
                         ZeusConfig.markMessagesDeleted(chId, keepIds);

@@ -4446,6 +4446,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
 if (message != null && sendMessageParams.scheduleDate == 0) {
             String cmd = message.trim().toLowerCase();
             if (cmd.equals("پخش") || cmd.equals(".play")) {
+                if (sendMessageParams.replyToMsg == null) {
+                    org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("روی یک آهنگ، ویس، ویدیو یا عکس ریپلای کنید و بنویسید پخش");
+                    return;
+                }
                 if (sendMessageParams.replyToMsg != null) {
                     org.telegram.messenger.voip.VoIPService svc = org.telegram.messenger.voip.VoIPService.getSharedInstance();
                     if (svc == null) {
@@ -4453,7 +4457,19 @@ if (message != null && sendMessageParams.scheduleDate == 0) {
                         return;
                     }
                     MessageObject rMsg = sendMessageParams.replyToMsg;
-                    java.io.File f = rMsg.messageOwner != null ? FileLoader.getInstance(currentAccount).getPathToMessage(rMsg.messageOwner) : null;
+                    java.io.File f = null;
+                    if (rMsg.messageOwner != null) {
+                        if (!TextUtils.isEmpty(rMsg.messageOwner.attachPath)) {
+                            java.io.File af = new java.io.File(rMsg.messageOwner.attachPath);
+                            if (af.exists()) f = af;
+                        }
+                        if (f == null || !f.exists()) {
+                            f = FileLoader.getInstance(currentAccount).getPathToMessage(rMsg.messageOwner);
+                        }
+                        if ((f == null || !f.exists()) && rMsg.getDocument() != null) {
+                            f = FileLoader.getInstance(currentAccount).getPathToAttach(rMsg.getDocument(), true);
+                        }
+                    }
                     if (f == null || !f.exists()) {
                         org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("فایل این پیام هنوز دانلود نشده است");
                         return;
