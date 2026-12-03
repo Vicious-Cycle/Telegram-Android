@@ -45,10 +45,9 @@ public class ZeusSettingsActivity extends BaseFragment {
     public static final int SECTION_MAIN = 0;
     public static final int SECTION_PRIVACY = 1;
     public static final int SECTION_MEDIA = 2;
-    public static final int SECTION_PLUGINS = 3;
-    public static final int SECTION_PROFILE = 4;
-    public static final int SECTION_UI = 5;
-    public static final int SECTION_DATA = 6;
+    public static final int SECTION_PROFILE = 3;
+    public static final int SECTION_UI = 4;
+    public static final int SECTION_DATA = 5;
 
     private static final int ID_GHOST_MODE = 1;
     private static final int ID_GHOST_STORIES = 2;
@@ -59,15 +58,14 @@ public class ZeusSettingsActivity extends BaseFragment {
     private static final int ID_BYPASS_RESTRICTED = 7;
     private static final int ID_LOCAL_PREMIUM = 8;
     private static final int ID_PROFILE_DETAILS = 9;
-    private static final int ID_PROFILE_TRACKER = 10;
-    private static final int ID_CONFIRM_CALLS = 11;
-    private static final int ID_HIDE_STORIES = 12;
-    private static final int ID_HIDE_SPONSORED = 13;
-    private static final int ID_CLEAR_TRACKERS = 14;
-    private static final int ID_RESET_DEFAULTS = 15;
-    private static final int ID_ANTI_DELETE_CHAT = 16;
-    private static final int ID_SYNC_PLUGINS = 17;
-    private static final int ID_PLUGIN_BASE = 1000;
+    private static final int ID_CONFIRM_CALLS = 10;
+    private static final int ID_HIDE_STORIES = 11;
+    private static final int ID_HIDE_SPONSORED = 12;
+    private static final int ID_CLEAR_TRACKERS = 13;
+    private static final int ID_RESET_DEFAULTS = 14;
+    private static final int ID_ANTI_DELETE_CHAT = 15;
+    private static final int ID_BOOST_DOWNLOAD = 16;
+    private static final int ID_KEEP_BG_DOWNLOADS = 17;
 
     private final int section;
     private UniversalRecyclerView listView;
@@ -122,7 +120,6 @@ public class ZeusSettingsActivity extends BaseFragment {
         switch (sec) {
             case SECTION_PRIVACY: return "گوست مود و حریم خصوصی";
             case SECTION_MEDIA: return "مدیا، ضدحذف و ذخیره";
-            case SECTION_PLUGINS: return "پلاگین‌های داخلی زئوس";
             case SECTION_PROFILE: return "پروفایل و استاکر";
             case SECTION_UI: return "پرمیوم و رابط کاربری";
             case SECTION_DATA: return "مدیریت داده‌ها";
@@ -151,8 +148,8 @@ public class ZeusSettingsActivity extends BaseFragment {
                 items.add(UItem.asCheck(ID_SHOW_DELETED, "ضدحذف ماندگار (حفظ پیام‌های پاک‌شده)").setChecked(ZeusConfig.showDeletedMessages));
                 items.add(UItem.asCheck(ID_ANTI_DELETE_CHAT, "لغو حذف دوطرفه کل چت (Anti-Clear Chat)").setChecked(ZeusConfig.antiDeleteChat));
                 items.add(UItem.asCheck(ID_EDIT_HISTORY, "ثبت تاریخچه ویرایش پیام‌ها").setChecked(ZeusConfig.saveEditHistory));
-                items.add(UItem.asCheck(9101, "افزایش سرعت دانلود (بوست اتصالات)").setChecked(ZeusConfig.boostDownloadSpeed));
-                items.add(UItem.asCheck(9102, "ادامه دانلود پس از خروج از چت").setChecked(ZeusConfig.keepBackgroundDownloads));
+                items.add(UItem.asCheck(ID_BOOST_DOWNLOAD, "افزایش سرعت دانلود (بوست اتصالات)").setChecked(ZeusConfig.boostDownloadSpeed));
+                items.add(UItem.asCheck(ID_KEEP_BG_DOWNLOADS, "ادامه دانلود پس از خروج از چت").setChecked(ZeusConfig.keepBackgroundDownloads));
                 items.add(UItem.asShadow("دکمه کنار مدیای تایمردار قبل از باز کردن، فایل را در پوشه Zeus Messenger ذخیره می‌کند؛ سپس با لمس عادی باز و سوزانده می‌شود."));
                 break;
 
@@ -196,8 +193,10 @@ public class ZeusSettingsActivity extends BaseFragment {
         if (ZeusConfig.confirmCalls) activeCount++;
         if (ZeusConfig.hideStories) activeCount++;
         if (ZeusConfig.hideSponsored) activeCount++;
+        if (ZeusConfig.boostDownloadSpeed) activeCount++;
+        if (ZeusConfig.keepBackgroundDownloads) activeCount++;
 
-        items.add(UItem.asCustom(createHeroHeader(ctx, true, 0, 0, activeCount)));
+        items.add(UItem.asCustom(createHeroHeader(ctx, activeCount, 15)));
 
         items.add(UItem.asCustom(createCategoryCard(
                 ctx, SECTION_PRIVACY, 0xFFFF8A2B, "ghost",
@@ -208,11 +207,6 @@ public class ZeusSettingsActivity extends BaseFragment {
                 ctx, SECTION_MEDIA, 0xFFEE5353, "shield",
                 "مدیا، ضدحذف و ذخیره",
                 "ذخیره مدیای تایمردار، بایپس محدودیت، ضدحذف ماندگار و تاریخچه ویرایش"
-        )));
-        items.add(UItem.asCustom(createCategoryCard(
-                ctx, SECTION_PLUGINS, 0xFF8B5CF6, "bolt",
-                "پلاگین‌های پایتون و داکیومنت (" + plugins.size() + ")",
-                "افزودن کد پایتون، ایمپورت فایل .py و کپی داکیومنت برای هوش مصنوعی"
         )));
         items.add(UItem.asCustom(createCategoryCard(
                 ctx, SECTION_PROFILE, 0xFF3B82F6, "profile",
@@ -227,12 +221,12 @@ public class ZeusSettingsActivity extends BaseFragment {
         items.add(UItem.asCustom(createCategoryCard(
                 ctx, SECTION_DATA, 0xFF64748B, "gear",
                 "مدیریت داده‌ها و بازنشانی",
-                "همگام‌سازی با سرور، پاکسازی کش ضدحذف و بازگشت به پیش‌فرض"
+                "پاکسازی کش ضدحذف، تاریخچه ویرایش و بازگشت به پیش‌فرض"
         )));
-        items.add(UItem.asShadow("Zeus Hybrid Messenger • طراحی شده در سبک Telegram Business"));
+        items.add(UItem.asShadow("Zeus Messenger • پنل تنظیمات اختصاصی"));
     }
 
-    private View createHeroHeader(Context context, boolean subActive, int activePlugins, int totalPlugins, int activeCore) {
+    private View createHeroHeader(Context context, int activeCore, int totalCore) {
         FrameLayout root = new FrameLayout(context) {
             private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -314,11 +308,7 @@ public class ZeusSettingsActivity extends BaseFragment {
         centerBox.addView(titleTv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 6));
 
         TextView subTv = new TextView(context);
-        subTv.setText(
-                "اشتراک: " + (subActive ? "فعال ✅" : "غیرفعال ❌") +
-                "  •  پلاگین‌ها: " + activePlugins + " از " + totalPlugins +
-                "  •  هسته: " + activeCore + " از ۱۴"
-        );
+        subTv.setText("ویژگی‌های فعال: " + activeCore + " از " + totalCore);
         subTv.setTextColor(0xFFD1D5DB);
         subTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
         subTv.setGravity(Gravity.CENTER);
@@ -396,16 +386,6 @@ public class ZeusSettingsActivity extends BaseFragment {
                         c.drawLine(cx - s * 0.32f, cy + s * 0.02f, cx - s * 0.05f, cy + s * 0.3f, strokeP);
                         c.drawLine(cx - s * 0.05f, cy + s * 0.3f, cx + s * 0.38f, cy - s * 0.22f, strokeP);
                         break;
-                    case "bolt":
-                        p.moveTo(cx + s * 0.15f, cy - s);
-                        p.lineTo(cx - s * 0.7f, cy + s * 0.12f);
-                        p.lineTo(cx - s * 0.05f, cy + s * 0.12f);
-                        p.lineTo(cx - s * 0.2f, cy + s);
-                        p.lineTo(cx + s * 0.7f, cy - s * 0.12f);
-                        p.lineTo(cx + s * 0.05f, cy - s * 0.12f);
-                        p.close();
-                        c.drawPath(p, fgP);
-                        break;
                     case "profile":
                         c.drawCircle(cx, cy - s * 0.32f, s * 0.36f, strokeP);
                         rf.set(cx - s * 0.75f, cy + s * 0.18f, cx + s * 0.75f, cy + s * 1.1f);
@@ -478,8 +458,8 @@ public class ZeusSettingsActivity extends BaseFragment {
 
     private void onClick(UItem item, View view, int position, float x, float y) {
         switch (item.id) {
-            case 9101: ZeusConfig.toggleBoostDownloadSpeed(); break;
-            case 9102: ZeusConfig.toggleKeepBackgroundDownloads(); break;
+            case ID_BOOST_DOWNLOAD: ZeusConfig.toggleBoostDownloadSpeed(); break;
+            case ID_KEEP_BG_DOWNLOADS: ZeusConfig.toggleKeepBackgroundDownloads(); break;
             case ID_GHOST_MODE: ZeusConfig.toggleGhostMode(); break;
             case ID_GHOST_STORIES: ZeusConfig.toggleGhostStories(); break;
             case ID_GHOST_VOICE: ZeusConfig.toggleGhostVoice(); break;
