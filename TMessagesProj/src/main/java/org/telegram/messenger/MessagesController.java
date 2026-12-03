@@ -9615,9 +9615,6 @@ public class MessagesController extends BaseController implements NotificationCe
         if ((messages == null || messages.isEmpty()) && taskId == 0) {
             return;
         }
-        if (!cacheOnly && messages != null && !messages.isEmpty()) {
-            ZeusConfig.recordSelfDeleted(dialogId, messages);
-        }
         ArrayList<Integer> toSend = null;
         long channelId;
         if (taskId == 0) {
@@ -9628,6 +9625,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 channelId = 0;
             }
             if (!cacheOnly) {
+                ZeusConfig.recordSelfDeleted(dialogId, channelId, messages);
                 toSend = new ArrayList<>();
                 for (int a = 0, N = messages.size(); a < N; a++) {
                     Integer mid = messages.get(a);

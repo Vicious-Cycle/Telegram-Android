@@ -1253,6 +1253,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_COPY = 3;
     public final static int OPTION_ZEUS_EDIT_HISTORY = 9991;
     public final static int OPTION_ZEUS_TOOLS = 9992;
+    public final static int OPTION_ZEUS_PLAY_IN_CALL = 9993;
     public final static int OPTION_SAVE_TO_GALLERY = 4;
     public final static int OPTION_APPLY_LOCALIZATION_OR_THEME = 5;
     public final static int OPTION_SHARE = 6;
@@ -4503,7 +4504,7 @@ public class ChatActivity extends BaseFragment implements
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
             }
-            headerItem.lazilyAddSubItem(zeus_tools_menu, R.drawable.msg_gif, "ابزارهای زئوس (مدیا و تماس)");
+            headerItem.lazilyAddSubItem(zeus_tools_menu, R.drawable.msg_gif, "ابزارهای FFmpeg و پخش در تماس");
             if (currentChat != null) {
                 headerItem.lazilyAddSubItem(zeus_cache_toggle, R.drawable.msg_archive, "کشینگ پیام‌ها (هاست)");
                 headerItem.lazilyAddSubItem(zeus_cache_clear, R.drawable.msg_delete, "پاک کردن کش گروه");
@@ -34521,6 +34522,28 @@ public class ChatActivity extends BaseFragment implements
                 }
                 break;
             }
+            case OPTION_ZEUS_PLAY_IN_CALL: {
+                if (selectedObject != null) {
+                    if (org.telegram.messenger.voip.VoIPService.getSharedInstance() == null) {
+                        BulletinFactory.of(this).createErrorBulletin("ابتدا وارد تماس صوتی یا گروهی شوید").show();
+                    } else {
+                        java.io.File f = selectedObject.messageOwner != null ? FileLoader.getInstance(currentAccount).getPathToMessage(selectedObject.messageOwner) : null;
+                        if (f == null || !f.exists()) {
+                            BulletinFactory.of(this).createErrorBulletin("ابتدا فایل را دانلود کنید").show();
+                        } else if (selectedObject.isPhoto()) {
+                            org.telegram.messenger.zeus.ZeusCallMediaController.startPhoto(f.getAbsolutePath());
+                            BulletinFactory.of(this).createSuccessBulletin("پخش عکس در تماس شروع شد").show();
+                        } else if (selectedObject.isVideo() || selectedObject.isGif() || selectedObject.isRoundVideo()) {
+                            org.telegram.messenger.zeus.ZeusCallMediaController.startVideo(f.getAbsolutePath());
+                            BulletinFactory.of(this).createSuccessBulletin("پخش ویدیو در تماس شروع شد").show();
+                        } else {
+                            org.telegram.messenger.zeus.ZeusCallMediaController.startAudio(f.getAbsolutePath());
+                            BulletinFactory.of(this).createSuccessBulletin("پخش آهنگ با کیفیت بالا در تماس شروع شد").show();
+                        }
+                    }
+                }
+                break;
+            }
             case OPTION_ZEUS_EDIT_HISTORY: {
                 String history = ZeusConfig.getEditHistory(selectedObject);
                 if (getParentActivity() != null && !TextUtils.isEmpty(history)) {
@@ -47235,9 +47258,12 @@ public class ChatActivity extends BaseFragment implements
                     icons.add(R.drawable.msg_edit);
                 }
                 if (selectedObject != null && (selectedObject.isPhoto() || selectedObject.isVideo() || selectedObject.isGif() || selectedObject.isMusic() || selectedObject.isVoice() || selectedObject.isRoundVideo())) {
-                    items.add("ابزارهای زئوس (گیف/صدا/تماس)");
+                    items.add("ابزارهای FFmpeg (گیف / صدا / برش)");
                     options.add(OPTION_ZEUS_TOOLS);
                     icons.add(R.drawable.msg_gif);
+                    items.add("پخش در تماس فعال (کال)");
+                    options.add(OPTION_ZEUS_PLAY_IN_CALL);
+                    icons.add(R.drawable.msg_videocall);
                 }
                 if (type == 4 && !noforwardsOrPaidMedia && !selectedObject.hasRevealedExtendedMedia() && !selectedObject.needDrawBluredPreview()) {
                     if (selectedObject.isVideo()) {

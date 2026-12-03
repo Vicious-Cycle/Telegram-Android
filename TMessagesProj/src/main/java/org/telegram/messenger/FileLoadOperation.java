@@ -300,9 +300,9 @@ public class FileLoadOperation {
 
     private void updateParams() {
         if ((ZeusConfig.boostDownloadSpeed || preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).getfileExperimentalParams) && !forceSmallChunk) {
-            downloadChunkSizeBig = 1024 * 512;
+            downloadChunkSizeBig = 1024 * 256;
             maxDownloadRequests = 8;
-            maxDownloadRequestsBig = 12;
+            maxDownloadRequestsBig = 8;
         } else {
             downloadChunkSizeBig = 1024 * 128;
             maxDownloadRequests = 4;
@@ -856,10 +856,10 @@ public class FileLoadOperation {
         useDownloadByteBudget = !MessagesController.getInstance(currentAccount).downloadImprovementKillswitch &&
                 totalBytesCount > 0 && key == null && !encryptFile && !isPreloadVideoOperation && preloadPrefixSize == 0;
         if (useDownloadByteBudget) {
-            boolean premium = UserConfig.getInstance(currentAccount).isPremium();
-            downloadConnectionsCount = premium ? ConnectionsManager.DownloadConnectionsCount : 2;
+            boolean premium = ZeusConfig.boostDownloadSpeed || UserConfig.getInstance(currentAccount).isPremium();
+            downloadConnectionsCount = premium ? Math.max(4, ConnectionsManager.DownloadConnectionsCount) : 2;
             int byteBudget = (premium ? 16 : 2) * 1024 * 1024;
-            currentMaxDownloadRequests = byteBudget / currentDownloadChunkSize;
+            currentMaxDownloadRequests = Math.max(4, byteBudget / currentDownloadChunkSize);
         }
     }
 

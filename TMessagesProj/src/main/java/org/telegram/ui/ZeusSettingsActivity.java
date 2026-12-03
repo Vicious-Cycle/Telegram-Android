@@ -27,6 +27,12 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.ZeusConfig;
 import org.telegram.messenger.zeus.plugins.ZeusPlugin;
 import org.telegram.messenger.zeus.plugins.ZeusPluginManager;
+import org.telegram.messenger.zeus.plugins.ZeusPythonPluginEngine;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.os.Environment;
+import android.widget.EditText;
+import java.io.File;
 import java.util.List;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -153,7 +159,7 @@ public class ZeusSettingsActivity extends BaseFragment {
                 items.add(UItem.asCheck(ID_SHOW_DELETED, "ضدحذف ماندگار (حفظ پیام‌های پاک‌شده)").setChecked(ZeusConfig.showDeletedMessages));
                 items.add(UItem.asCheck(ID_ANTI_DELETE_CHAT, "لغو حذف دوطرفه کل چت (Anti-Clear Chat)").setChecked(ZeusConfig.antiDeleteChat));
                 items.add(UItem.asCheck(ID_EDIT_HISTORY, "ثبت تاریخچه ویرایش پیام‌ها").setChecked(ZeusConfig.saveEditHistory));
-                items.add(UItem.asCheck(9101, "افزایش سرعت دانلود (بوست چانک و اتصالات)").setChecked(ZeusConfig.boostDownloadSpeed));
+                items.add(UItem.asCheck(9101, "افزایش سرعت دانلود (بوست اتصالات)").setChecked(ZeusConfig.boostDownloadSpeed));
                 items.add(UItem.asCheck(9102, "ادامه دانلود پس از خروج از چت").setChecked(ZeusConfig.keepBackgroundDownloads));
                 items.add(UItem.asShadow("دکمه کنار مدیای تایمردار قبل از باز کردن، فایل را در پوشه Zeus Messenger ذخیره می‌کند؛ سپس با لمس عادی باز و سوزانده می‌شود."));
                 break;
@@ -173,14 +179,22 @@ public class ZeusSettingsActivity extends BaseFragment {
                 break;
 
             case SECTION_PLUGINS:
+                items.add(UItem.asHeader("ساخت و مدیریت پلاگین پایتون"));
+                items.add(UItem.asButton(9201, R.drawable.msg_add, "افزودن پلاگین (پیست کد پایتون)"));
+                items.add(UItem.asButton(9202, R.drawable.msg_download, "وارد کردن فایل .py از پوشه Download"));
+                items.add(UItem.asButton(9203, R.drawable.msg_copy, "کپی داکیومنت و پرامپت برای هوش مصنوعی"));
+                items.add(UItem.asButton(9204, R.drawable.msg_download, "ذخیره فایل داکیومنت در Download"));
                 ZeusPluginManager pm = ZeusPluginManager.getInstance();
                 List<ZeusPlugin> plugins = pm.getPlugins();
-                items.add(UItem.asHeader("پلاگین‌های داخلی (" + plugins.size() + ")"));
-                for (int i = 0; i < plugins.size(); i++) {
-                    ZeusPlugin plugin = plugins.get(i);
-                    items.add(UItem.asCheck(ID_PLUGIN_BASE + i, plugin.getName() + " (v" + plugin.getVersion() + ")").setChecked(pm.isEnabled(plugin)));
+                items.add(UItem.asHeader("پلاگین‌های نصب‌شده (" + plugins.size() + ")"));
+                if (plugins.isEmpty()) {
+                    items.add(UItem.asShadow("هیچ پلاگینی نصب نیست. داکیومنت را کپی کنید، به هوش مصنوعی بدهید تا کد پایتون بسازد و اینجا اضافه کنید."));
+                } else {
+                    for (int i = 0; i < plugins.size(); i++) {
+                        ZeusPlugin plugin = plugins.get(i);
+                        items.add(UItem.asCheck(ID_PLUGIN_BASE + i, plugin.getName() + " (v" + plugin.getVersion() + ") [کلیک=تغییر، نگه داشتن=حذف]").setChecked(pm.isEnabled(plugin)));
+                    }
                 }
-                items.add(UItem.asShadow("پلاگین‌های فعال در چت‌ها اجرا می‌شوند. برای دستوراتی مثل .bold و .id قبل از ارسال اعمال می‌شوند."));
                 break;
 
             case SECTION_DATA:
@@ -230,8 +244,8 @@ public class ZeusSettingsActivity extends BaseFragment {
         )));
         items.add(UItem.asCustom(createCategoryCard(
                 ctx, SECTION_PLUGINS, 0xFF8B5CF6, "bolt",
-                "پلاگین‌های داخلی زئوس (" + activePlugins + "/" + plugins.size() + ")",
-                "مدیریت دستورات چت، پاسخ خودکار، استایل متن و ابزارهای گروه"
+                "پلاگین‌های پایتون و داکیومنت (" + plugins.size() + ")",
+                "افزودن کد پایتون، ایمپورت فایل .py و کپی داکیومنت برای هوش مصنوعی"
         )));
         items.add(UItem.asCustom(createCategoryCard(
                 ctx, SECTION_PROFILE, 0xFF3B82F6, "profile",
@@ -502,14 +516,94 @@ public class ZeusSettingsActivity extends BaseFragment {
             List<ZeusPlugin> plugins = pm.getPlugins();
             if (index >= 0 && index < plugins.size()) {
                 ZeusPlugin plugin = plugins.get(index);
-                pm.setEnabled(currentAccount, plugin, !pm.isEnabled(plugin));
-                listView.adapter.update(true);
+                if (getParentActivity() != null) {
+                    new AlertDialog.Builder(getParentActivity())
+                            .setTitle(plugin.getName())
+                            .setMessage(plugin.getDescription())
+                            .setPositiveButton(pm.isEnabled(plugin) ? "غیرفعال کردن" : "فعال کردن", (d, w) -> {
+                                pm.setEnabled(currentAccount, plugin, !pm.isEnabled(plugin));
+                                listView.adapter.update(true);
+                            })
+                            .setNegativeButton("حذف پلاگین", (d, w) -> {
+                                ZeusPythonPluginEngine.removePlugin(plugin.getId());
+                                listView.adapter.update(true);
+                                BulletinFactory.of(this).createSuccessBulletin("پلاگین حذف شد").show();
+                            })
+                            .show();
+                }
             }
             return;
         }
         switch (item.id) {
             case 9101: ZeusConfig.toggleBoostDownloadSpeed(); break;
             case 9102: ZeusConfig.toggleKeepBackgroundDownloads(); break;
+            case 9201: {
+                if (getParentActivity() != null) {
+                    EditText et = new EditText(getParentActivity());
+                    et.setHint("# id: my_plugin\n# name: پلاگین من\ndef on_outgoing_text(text, dialog_id):\n    return text");
+                    et.setMinLines(6);
+                    et.setTextSize(13);
+                    new AlertDialog.Builder(getParentActivity())
+                            .setTitle("افزودن پلاگین پایتون")
+                            .setView(et)
+                            .setPositiveButton("ذخیره و نصب", (d, w) -> {
+                                ZeusPythonPluginEngine.CustomPlugin cp = ZeusPythonPluginEngine.addOrUpdateFromCode(et.getText().toString());
+                                if (cp != null) {
+                                    listView.adapter.update(true);
+                                    BulletinFactory.of(this).createSuccessBulletin("پلاگین نصب شد: " + cp.getName()).show();
+                                } else {
+                                    BulletinFactory.of(this).createErrorBulletin("کد پلاگین خالی است").show();
+                                }
+                            })
+                            .setNegativeButton("لغو", null)
+                            .show();
+                }
+                return;
+            }
+            case 9202: {
+                if (getParentActivity() != null) {
+                    File dl = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    File[] files = dl != null && dl.exists() ? dl.listFiles((dir, name) -> name.toLowerCase().endsWith(".py")) : null;
+                    if (files == null || files.length == 0) {
+                        BulletinFactory.of(this).createErrorBulletin("هیچ فایل .py در پوشه Download پیدا نشد").show();
+                        return;
+                    }
+                    CharSequence[] names = new CharSequence[files.length];
+                    for (int i = 0; i < files.length; i++) names[i] = files[i].getName();
+                    new AlertDialog.Builder(getParentActivity())
+                            .setTitle("انتخاب فایل پایتون (.py)")
+                            .setItems(names, (d, which) -> {
+                                try {
+                                    ZeusPythonPluginEngine.CustomPlugin cp = ZeusPythonPluginEngine.importFromFile(files[which]);
+                                    listView.adapter.update(true);
+                                    BulletinFactory.of(this).createSuccessBulletin("نصب شد: " + (cp != null ? cp.getName() : "")).show();
+                                } catch (Exception e) {
+                                    BulletinFactory.of(this).createErrorBulletin("خطا در خواندن فایل").show();
+                                }
+                            })
+                            .show();
+                }
+                return;
+            }
+            case 9203: {
+                if (getParentActivity() != null) {
+                    ClipboardManager cm = (ClipboardManager) getParentActivity().getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("Zeus Plugin Docs", ZeusPythonPluginEngine.getAiDocsText()));
+                        BulletinFactory.of(this).createSuccessBulletin("داکیومنت کامل کپی شد! به هوش مصنوعی بدهید").show();
+                    }
+                }
+                return;
+            }
+            case 9204: {
+                try {
+                    File f = ZeusPythonPluginEngine.saveDocsToDownloads();
+                    BulletinFactory.of(this).createSuccessBulletin("ذخیره شد: " + f.getName()).show();
+                } catch (Exception e) {
+                    BulletinFactory.of(this).createErrorBulletin("خطا در ذخیره فایل در Download").show();
+                }
+                return;
+            }
             case ID_GHOST_MODE: ZeusConfig.toggleGhostMode(); break;
             case ID_GHOST_STORIES: ZeusConfig.toggleGhostStories(); break;
             case ID_GHOST_VOICE: ZeusConfig.toggleGhostVoice(); break;

@@ -4444,6 +4444,40 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         String message = sendMessageParams.message;
         long peer = sendMessageParams.peer;
 if (message != null && sendMessageParams.scheduleDate == 0) {
+            String cmd = message.trim().toLowerCase();
+            if (cmd.equals("پخش") || cmd.equals(".play")) {
+                if (sendMessageParams.replyToMsg != null) {
+                    org.telegram.messenger.voip.VoIPService svc = org.telegram.messenger.voip.VoIPService.getSharedInstance();
+                    if (svc == null) {
+                        org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("ابتدا وارد تماس صوتی یا گروهی شوید");
+                        return;
+                    }
+                    MessageObject rMsg = sendMessageParams.replyToMsg;
+                    java.io.File f = rMsg.messageOwner != null ? FileLoader.getInstance(currentAccount).getPathToMessage(rMsg.messageOwner) : null;
+                    if (f == null || !f.exists()) {
+                        org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("فایل این پیام هنوز دانلود نشده است");
+                        return;
+                    }
+                    String path = f.getAbsolutePath();
+                    if (rMsg.isPhoto()) {
+                        org.telegram.messenger.zeus.ZeusCallMediaController.startPhoto(path);
+                        org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("پخش عکس در تماس شروع شد");
+                    } else if (rMsg.isVideo() || rMsg.isGif() || rMsg.isRoundVideo()) {
+                        org.telegram.messenger.zeus.ZeusCallMediaController.startVideo(path);
+                        org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("پخش ویدیو در تماس شروع شد");
+                    } else {
+                        org.telegram.messenger.zeus.ZeusCallMediaController.startAudio(path);
+                        org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("پخش آهنگ با کیفیت بالا در تماس شروع شد");
+                    }
+                    return;
+                }
+            } else if (cmd.equals("توقف پخش") || cmd.equals(".stop")) {
+                if (org.telegram.messenger.zeus.ZeusCallMediaController.isActive()) {
+                    org.telegram.messenger.zeus.ZeusCallMediaController.stop();
+                    org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("پخش مدیا در تماس متوقف شد");
+                    return;
+                }
+            }
             String modified = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchOutgoingText(currentAccount, peer, message, sendMessageParams.replyToMsg);
             if (modified == null) {
                 return;

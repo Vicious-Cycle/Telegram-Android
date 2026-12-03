@@ -127,7 +127,7 @@ public class ZeusConfig {
     }
 
     public static boolean isMessageDeleted(MessageObject obj) {
-        if (obj == null) return false;
+        if (obj == null || obj.isOutOwner()) return false;
         load();
         if (obj.deleted) return true;
         long channelId = obj.messageOwner != null && obj.messageOwner.peer_id != null ? obj.messageOwner.peer_id.channel_id : 0;
@@ -368,18 +368,25 @@ public class ZeusConfig {
     public static void toggleBoostDownloadSpeed() { load(); boostDownloadSpeed = !boostDownloadSpeed; save("boostDownloadSpeed", boostDownloadSpeed); }
     public static void toggleKeepBackgroundDownloads() { load(); keepBackgroundDownloads = !keepBackgroundDownloads; save("keepBackgroundDownloads", keepBackgroundDownloads); }
 
-    public static void recordSelfDeleted(long dialogId, ArrayList<Integer> ids) {
+    public static void recordSelfDeleted(long dialogId, long channelId, ArrayList<Integer> ids) {
         if (ids == null || ids.isEmpty()) return;
+        load();
         long now = System.currentTimeMillis();
         if (selfDeletedIds.size() > 1000) {
             selfDeletedIds.clear();
         }
+        boolean changed = false;
         for (int i = 0; i < ids.size(); i++) {
             Integer id = ids.get(i);
             if (id != null) {
                 selfDeletedIds.put(dialogId + "_" + id, now);
                 selfDeletedIds.put("0_" + id, now);
+                if (deletedMessageKeys.remove(channelId + "_" + id)) changed = true;
+                if (deletedMessageKeys.remove("0_" + id)) changed = true;
             }
+        }
+        if (changed) {
+            persistDeletedKeys();
         }
     }
 

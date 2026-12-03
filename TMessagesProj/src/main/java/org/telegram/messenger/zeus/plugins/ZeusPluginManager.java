@@ -44,14 +44,14 @@ public class ZeusPluginManager {
     }
 
     private void registerBuiltInPlugins() {
-        register(new AutoReplyPlugin());
-        register(new ChatInfoPlugin());
-        register(new PurgePlugin());
-        register(new QuickCommandsPlugin());
-        register(new SetUserPlugin());
-        register(new TextStylerPlugin());
-        register(new SpamPlugin());
-        register(new NukePlugin());
+        for (ZeusPythonPluginEngine.CustomPlugin cp : ZeusPythonPluginEngine.loadAll()) {
+            register(cp);
+        }
+    }
+
+    public synchronized void reloadPlugins() {
+        plugins.clear();
+        registerBuiltInPlugins();
     }
 
     public synchronized void register(ZeusPlugin plugin) {
@@ -70,7 +70,7 @@ public class ZeusPluginManager {
 
     public boolean isEnabled(ZeusPlugin plugin) {
         if (plugin == null) return false;
-        return prefs.getBoolean("enabled_" + plugin.getId(), plugin.isEnabledByDefault());
+        return prefs.getBoolean("enabled_" + plugin.getId(), true);
     }
 
     public void syncRemoteConfig() {
