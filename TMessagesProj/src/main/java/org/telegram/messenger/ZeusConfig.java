@@ -260,9 +260,10 @@ public class ZeusConfig {
             return 0;
         }
 
-        boolean isVideo = msg.isVideo() || msg.isRoundVideo();
-        String ext = isVideo ? ".mp4" : ".jpg";
-        String mime = isVideo ? "video/mp4" : "image/jpeg";
+        boolean isVoice = msg.isVoice();
+        boolean isVideo = !isVoice && (msg.isVideo() || msg.isRoundVideo());
+        String ext = isVoice ? ".ogg" : (isVideo ? ".mp4" : ".jpg");
+        String mime = isVoice ? "audio/ogg" : (isVideo ? "video/mp4" : "image/jpeg");
         String fileName = "Zeus_" + System.currentTimeMillis() + ext;
 
         try {
@@ -270,10 +271,10 @@ public class ZeusConfig {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
                 values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-                String baseDir = isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES;
+                String baseDir = isVoice ? Environment.DIRECTORY_MUSIC : (isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES);
                 values.put(MediaStore.MediaColumns.RELATIVE_PATH, baseDir + "/Zeus Messenger");
                 values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-                Uri collection = isVideo ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                Uri collection = isVoice ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : (isVideo ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
                 Uri uri = context.getContentResolver().insert(collection, values);
                 if (uri == null) return 0;
                 try (InputStream in = new FileInputStream(src); OutputStream out = context.getContentResolver().openOutputStream(uri)) {
@@ -288,7 +289,8 @@ public class ZeusConfig {
                 values.put(MediaStore.MediaColumns.IS_PENDING, 0);
                 context.getContentResolver().update(uri, values, null, null);
             } else {
-                File dir = new File(Environment.getExternalStoragePublicDirectory(isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES), "Zeus Messenger");
+                String baseDir = isVoice ? Environment.DIRECTORY_MUSIC : (isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES);
+                File dir = new File(Environment.getExternalStoragePublicDirectory(baseDir), "Zeus Messenger");
                 if (!dir.exists()) dir.mkdirs();
                 File outFile = new File(dir, fileName);
                 try (InputStream in = new FileInputStream(src); OutputStream out = new FileOutputStream(outFile)) {
@@ -298,7 +300,9 @@ public class ZeusConfig {
                         out.write(buf, 0, len);
                     }
                 }
-                AndroidUtilities.addMediaToGallery(outFile.getAbsolutePath());
+                if (!isVoice) {
+                    AndroidUtilities.addMediaToGallery(outFile.getAbsolutePath());
+                }
             }
 
             // Also save a copy to Saved Messages
@@ -306,7 +310,9 @@ public class ZeusConfig {
             if (selfId != 0) {
                 String path = src.getAbsolutePath();
                 AndroidUtilities.runOnUIThread(() -> {
-                    if (isVideo) {
+                    if (isVoice) {
+                        SendMessagesHelper.prepareSendingDocument(AccountInstance.getInstance(currentAccount), path, path, null, null, mime, selfId, null, null, null, null, null, true, 0, null, null, 0, false);
+                    } else if (isVideo) {
                         SendMessagesHelper.prepareSendingVideo(AccountInstance.getInstance(currentAccount), path, null, null, null, selfId, null, null, null, null, null, 0, null, true, 0, 0, false, false, null, null, 0, 0);
                     } else {
                         SendMessagesHelper.prepareSendingPhoto(AccountInstance.getInstance(currentAccount), path, null, selfId, null, null, null, null, null, null, null, 0, null, true, 0, 0, null);
