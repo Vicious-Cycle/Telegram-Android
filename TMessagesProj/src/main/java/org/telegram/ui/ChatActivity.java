@@ -1706,8 +1706,6 @@ public class ChatActivity extends BaseFragment implements
     private final static int bot_help = 30;
     private final static int bot_settings = 31;
     private final static int zeus_cache_toggle = 9001;
-    private final static int zeus_cache_clear = 9002;
-    private final static int zeus_tools_menu = 9003;
     private final static int zeus_call_panel_menu = 9004;
     private final static int call = 32;
     private final static int video_call = 33;
@@ -3870,10 +3868,6 @@ public class ChatActivity extends BaseFragment implements
                         return;
                     }
                     showDialog(AlertsCreator.createTTLAlert(getParentActivity(), currentEncryptedChat, themeDelegate).create());
-                } else if (id == zeus_tools_menu) {
-                    if (getParentActivity() != null) {
-                        showDialog(new ZeusToolsSheet(ChatActivity.this, null));
-                    }
                 } else if (id == zeus_call_panel_menu) {
                     if (getParentActivity() != null) {
                         showDialog(new ZeusCallControlSheet(ChatActivity.this));
@@ -3881,13 +3875,7 @@ public class ChatActivity extends BaseFragment implements
                 } else if (id == zeus_cache_toggle) {
                     long cid = getDialogId();
                     boolean enabled = ZeusConfig.toggleChatAntiDelete(cid);
-                    BulletinFactory.of(ChatActivity.this).createSuccessBulletin(enabled ? "ضدحذف و کش برای این گروه فعال شد" : "ضدحذف و کش برای این گروه غیرفعال شد").show();
-                } else if (id == zeus_cache_clear) {
-                    long cid = getDialogId();
-                    long chId = currentChat != null && ChatObject.isChannel(currentChat) ? currentChat.id : 0;
-                    ZeusConfig.clearChatTrackers(chId, cid);
-                    getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_CHAT);
-                    BulletinFactory.of(ChatActivity.this).createSuccessBulletin("کش ضدحذف و ادیت این گروه پاک شد").show();
+                    BulletinFactory.of(ChatActivity.this).createSuccessBulletin(enabled ? "ضدحذف و ضدویرایش برای این گروه فعال شد" : "ضدحذف و ضدویرایش برای این گروه غیرفعال شد").show();
                 } else if (id == clear_history || id == delete_chat || id == auto_delete_timer) {
                     if (getParentActivity() == null) {
                         return;
@@ -4475,11 +4463,10 @@ public class ChatActivity extends BaseFragment implements
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
             }
-            headerItem.lazilyAddSubItem(zeus_tools_menu, R.drawable.msg_gif, "ابزارهای FFmpeg (گیف / صدا / برش)");
             headerItem.lazilyAddSubItem(zeus_call_panel_menu, R.drawable.msg_videocall, "پنل پخش در تماس و کال گروهی");
             if (currentChat != null) {
-                headerItem.lazilyAddSubItem(zeus_cache_toggle, R.drawable.msg_archive, "کشینگ پیام‌ها (هاست)");
-                headerItem.lazilyAddSubItem(zeus_cache_clear, R.drawable.msg_delete, "پاک کردن کش گروه");
+                boolean antiEnabled = ZeusConfig.isChatAntiDeleteEnabled(getDialogId());
+                headerItem.lazilyAddSubItem(zeus_cache_toggle, R.drawable.msg_secret, antiEnabled ? "غیرفعال کردن ضدحذف/ادیت گروه" : "فعال کردن ضدحذف/ادیت گروه");
             }
             boolean addedSettings = false;
             if (!isTopic) {

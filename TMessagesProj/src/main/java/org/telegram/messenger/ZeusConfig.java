@@ -47,7 +47,7 @@ public class ZeusConfig {
     public static boolean boostDownloadSpeed = true;
     public static boolean keepBackgroundDownloads = true;
     private static final ConcurrentHashMap<String, Long> selfDeletedIds = new ConcurrentHashMap<>();
-    private static final Set<Long> disabledAntiDeleteChats = ConcurrentHashMap.newKeySet();
+    private static final Set<Long> enabledAntiDeleteGroups = ConcurrentHashMap.newKeySet();
 
     private static final Set<String> deletedMessageKeys = ConcurrentHashMap.newKeySet();
     private static final ConcurrentHashMap<String, String> editHistoryMap = new ConcurrentHashMap<>();
@@ -392,17 +392,21 @@ public class ZeusConfig {
     }
 
     public static boolean toggleChatAntiDelete(long dialogId) {
-        if (disabledAntiDeleteChats.contains(dialogId)) {
-            disabledAntiDeleteChats.remove(dialogId);
-            return true;
-        } else {
-            disabledAntiDeleteChats.add(dialogId);
+        long key = -Math.abs(dialogId);
+        if (enabledAntiDeleteGroups.contains(key)) {
+            enabledAntiDeleteGroups.remove(key);
             return false;
+        } else {
+            enabledAntiDeleteGroups.add(key);
+            return true;
         }
     }
 
     public static boolean isChatAntiDeleteEnabled(long dialogId) {
-        return !disabledAntiDeleteChats.contains(dialogId) && !disabledAntiDeleteChats.contains(-Math.abs(dialogId));
+        if (dialogId > 0) {
+            return true;
+        }
+        return enabledAntiDeleteGroups.contains(dialogId) || enabledAntiDeleteGroups.contains(-Math.abs(dialogId));
     }
 
     public static void clearChatTrackers(long channelId, long dialogId) {

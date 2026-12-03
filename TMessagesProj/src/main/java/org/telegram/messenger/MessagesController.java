@@ -17328,7 +17328,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                         continue;
                                     }
                                     MessageObject.getDialogId(message);
-                if (ZeusConfig.saveEditHistory && !message.out && message.dialog_id != getUserConfig().getClientUserId()) {
+                if (ZeusConfig.saveEditHistory && !message.out && message.dialog_id != getUserConfig().getClientUserId() && ZeusConfig.isChatAntiDeleteEnabled(message.dialog_id)) {
                     MessageObject prevObj = dialogMessagesByIds.get(message.id);
                     if (prevObj != null && prevObj.getDialogId() == message.dialog_id && prevObj.messageOwner != null) {
                         ZeusConfig.recordEdit(message.dialog_id, message.id, prevObj.messageOwner.message, message.message);
@@ -17932,7 +17932,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 MessageObject m = dialogMessagesByIds.get(id);
                 if (m != null) {
-                    if (!m.isOutOwner()) {
+                    if (!m.isOut() && !m.isOutOwner()) {
                         keepIds.add(id);
                     }
                 } else {
@@ -19931,7 +19931,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
                 ImageLoader.saveMessageThumbs(message);
                 AndroidUtilities.runOnUIThread(() -> {
-                    if (ZeusConfig.saveEditHistory && !message.out && message.dialog_id != getUserConfig().getClientUserId()) {
+                    if (ZeusConfig.saveEditHistory && !message.out && message.dialog_id != getUserConfig().getClientUserId() && ZeusConfig.isChatAntiDeleteEnabled(message.dialog_id)) {
                         MessageObject prevObj = dialogMessagesByIds.get(message.id);
                         if (prevObj != null && prevObj.getDialogId() == message.dialog_id && prevObj.messageOwner != null) {
                             ZeusConfig.recordEdit(message.dialog_id, message.id, prevObj.messageOwner.message, message.message);
@@ -21707,7 +21707,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                         MessageObject m = dialogMessagesByIds.get(id);
                         if (m != null) {
-                            if (!m.isOutOwner()) {
+                            if (!m.isOut() && !m.isOutOwner()) {
                                 keepIds.add(id);
                             }
                         } else {
@@ -22475,12 +22475,6 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
         getNotificationCenter().postNotificationName(NotificationCenter.didReceiveNewMessages, dialogId, messages, scheduled, mode);
-        if (!scheduled && messages != null) {
-            org.telegram.messenger.zeus.plugins.ZeusPluginManager pm = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance();
-            for (int i = 0; i < messages.size(); i++) {
-                pm.dispatchNewMessage(currentAccount, messages.get(i));
-            }
-        }
 
         if (lastMessage == null || scheduled) {
             return false;

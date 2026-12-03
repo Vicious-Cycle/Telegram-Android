@@ -4447,13 +4447,13 @@ if (message != null && sendMessageParams.scheduleDate == 0) {
             String cmd = message.trim().toLowerCase();
             if (cmd.equals("پخش") || cmd.equals(".play")) {
                 if (sendMessageParams.replyToMsg == null) {
-                    org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("روی یک آهنگ، ویس، ویدیو یا عکس ریپلای کنید و بنویسید پخش");
+                    AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(ApplicationLoader.applicationContext, "روی یک آهنگ، ویس، ویدیو یا عکس ریپلای کنید و بنویسید پخش", android.widget.Toast.LENGTH_SHORT).show());
                     return;
                 }
                 if (sendMessageParams.replyToMsg != null) {
                     org.telegram.messenger.voip.VoIPService svc = org.telegram.messenger.voip.VoIPService.getSharedInstance();
                     if (svc == null) {
-                        org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("ابتدا وارد تماس صوتی یا گروهی شوید");
+                        AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(ApplicationLoader.applicationContext, "ابتدا وارد تماس صوتی یا گروهی شوید", android.widget.Toast.LENGTH_SHORT).show());
                         return;
                     }
                     MessageObject rMsg = sendMessageParams.replyToMsg;
@@ -4471,34 +4471,29 @@ if (message != null && sendMessageParams.scheduleDate == 0) {
                         }
                     }
                     if (f == null || !f.exists()) {
-                        org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("فایل این پیام هنوز دانلود نشده است");
+                        AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(ApplicationLoader.applicationContext, "فایل این پیام هنوز دانلود نشده است", android.widget.Toast.LENGTH_SHORT).show());
                         return;
                     }
                     String path = f.getAbsolutePath();
                     if (rMsg.isPhoto()) {
                         org.telegram.messenger.zeus.ZeusCallMediaController.startPhoto(path);
-                        org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("پخش عکس در تماس شروع شد");
+                        AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(ApplicationLoader.applicationContext, "پخش عکس در تماس شروع شد", android.widget.Toast.LENGTH_SHORT).show());
                     } else if (rMsg.isVideo() || rMsg.isGif() || rMsg.isRoundVideo()) {
                         org.telegram.messenger.zeus.ZeusCallMediaController.startVideo(path);
-                        org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("پخش ویدیو در تماس شروع شد");
+                        AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(ApplicationLoader.applicationContext, "پخش ویدیو در تماس شروع شد", android.widget.Toast.LENGTH_SHORT).show());
                     } else {
                         org.telegram.messenger.zeus.ZeusCallMediaController.startAudio(path);
-                        org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("پخش آهنگ با کیفیت بالا در تماس شروع شد");
+                        AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(ApplicationLoader.applicationContext, "پخش آهنگ با کیفیت بالا در تماس شروع شد", android.widget.Toast.LENGTH_SHORT).show());
                     }
                     return;
                 }
             } else if (cmd.equals("توقف پخش") || cmd.equals(".stop")) {
                 if (org.telegram.messenger.zeus.ZeusCallMediaController.isActive()) {
                     org.telegram.messenger.zeus.ZeusCallMediaController.stop();
-                    org.telegram.messenger.zeus.plugins.ZeusPluginManager.showToast("پخش مدیا در تماس متوقف شد");
+                    AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(ApplicationLoader.applicationContext, "پخش مدیا در تماس متوقف شد", android.widget.Toast.LENGTH_SHORT).show());
                     return;
                 }
             }
-            String modified = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchOutgoingText(currentAccount, peer, message, sendMessageParams.replyToMsg);
-            if (modified == null) {
-                return;
-            }
-            message = modified;
         }
         String caption = sendMessageParams.caption;
         TLRPC.MessageMedia location = sendMessageParams.location;
@@ -8592,15 +8587,6 @@ if (message != null && sendMessageParams.scheduleDate == 0) {
                                         getMediaDataController().increasePeerRaiting(newMsgObj.dialog_id);
                                         processSentMessage(oldId);
                                         removeFromSendingMessages(oldId, scheduled);
-                                        if (!scheduled && newMsgObj != null && newMsgObj.id > 0 && newMsgObj.message != null) {
-                                            org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchMessageSent(
-                                                    currentAccount,
-                                                    newMsgObj.dialog_id,
-                                                    newMsgObj.id,
-                                                    newMsgObj.message,
-                                                    msgObj != null ? msgObj.replyMessageObject : null
-                                            );
-                                        }
                                     });
                                 });
                             } else {

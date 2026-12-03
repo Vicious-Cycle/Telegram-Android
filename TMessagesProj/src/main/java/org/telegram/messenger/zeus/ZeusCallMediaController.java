@@ -18,11 +18,13 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.view.Surface;
 
+import android.widget.Toast;
+
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.voip.Instance;
 import org.telegram.messenger.voip.VoIPService;
-import org.telegram.messenger.zeus.plugins.ZeusPluginManager;
 
 import java.io.File;
 import java.nio.ByteBuffer;
@@ -33,6 +35,15 @@ import java.nio.ByteOrder;
  * Guarantees zero accidental mic/camera leak when media mode is active or stopped.
  */
 public class ZeusCallMediaController {
+
+    private static void showToast(String text) {
+        if (text == null) return;
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                Toast.makeText(ApplicationLoader.applicationContext, text, Toast.LENGTH_SHORT).show();
+            } catch (Throwable ignored) {}
+        });
+    }
 
     public static final int MODE_NONE = 0;
     public static final int MODE_AUDIO = 1;
@@ -370,7 +381,7 @@ public class ZeusCallMediaController {
             }
             if (audioTrack < 0 || format == null) {
                 audioDecoderRunning = false;
-                ZeusPluginManager.showToast("تراک صوتی قابل پخش در این فایل پیدا نشد");
+                showToast("تراک صوتی قابل پخش در این فایل پیدا نشد");
                 return;
             }
             extractor.selectTrack(audioTrack);
@@ -442,7 +453,7 @@ public class ZeusCallMediaController {
         } catch (Throwable t) {
             FileLog.e("ZeusCallMediaController decodeAudioOnce error", t);
             audioDecoderRunning = false;
-            ZeusPluginManager.showToast("خطا در کدگشایی صدا: " + (t.getMessage() != null ? t.getMessage() : "فرمت پشتیبانی نشد"));
+            showToast("خطا در کدگشایی صدا: " + (t.getMessage() != null ? t.getMessage() : "فرمت پشتیبانی نشد"));
         } finally {
             if (codec != null) {
                 try {
