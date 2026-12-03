@@ -44,6 +44,9 @@ public class ZeusConfig {
     public static boolean confirmCalls = true;
     public static boolean hideStories = false;
     public static boolean hideSponsored = true;
+    public static boolean boostDownloadSpeed = true;
+    public static boolean keepBackgroundDownloads = true;
+    private static final ConcurrentHashMap<String, Long> selfDeletedIds = new ConcurrentHashMap<>();
 
     private static final Set<String> deletedMessageKeys = ConcurrentHashMap.newKeySet();
     private static final ConcurrentHashMap<String, String> editHistoryMap = new ConcurrentHashMap<>();
@@ -73,6 +76,8 @@ public class ZeusConfig {
         confirmCalls = prefs.getBoolean("confirmCalls", true);
         hideStories = prefs.getBoolean("hideStories", false);
         hideSponsored = prefs.getBoolean("hideSponsored", true);
+        boostDownloadSpeed = prefs.getBoolean("boostDownloadSpeed", true);
+        keepBackgroundDownloads = prefs.getBoolean("keepBackgroundDownloads", true);
 
         Set<String> savedDeleted = prefs.getStringSet(KEY_DELETED_SET, null);
         if (savedDeleted != null) {
@@ -338,6 +343,8 @@ public class ZeusConfig {
         confirmCalls = true;
         hideStories = false;
         hideSponsored = true;
+        boostDownloadSpeed = true;
+        keepBackgroundDownloads = true;
         Context ctx = ApplicationLoader.applicationContext;
         if (ctx != null) {
             ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply();
@@ -358,6 +365,31 @@ public class ZeusConfig {
     public static void toggleConfirmCalls() { load(); confirmCalls = !confirmCalls; save("confirmCalls", confirmCalls); }
     public static void toggleHideStories() { load(); hideStories = !hideStories; save("hideStories", hideStories); }
     public static void toggleHideSponsored() { load(); hideSponsored = !hideSponsored; save("hideSponsored", hideSponsored); }
+    public static void toggleBoostDownloadSpeed() { load(); boostDownloadSpeed = !boostDownloadSpeed; save("boostDownloadSpeed", boostDownloadSpeed); }
+    public static void toggleKeepBackgroundDownloads() { load(); keepBackgroundDownloads = !keepBackgroundDownloads; save("keepBackgroundDownloads", keepBackgroundDownloads); }
+
+    public static void recordSelfDeleted(long dialogId, ArrayList<Integer> ids) {
+        if (ids == null || ids.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        if (selfDeletedIds.size() > 1000) {
+            selfDeletedIds.clear();
+        }
+        for (int i = 0; i < ids.size(); i++) {
+            Integer id = ids.get(i);
+            if (id != null) {
+                selfDeletedIds.put(dialogId + "_" + id, now);
+                selfDeletedIds.put("0_" + id, now);
+            }
+        }
+    }
+
+    public static boolean isSelfDeleted(long dialogId, int msgId) {
+        Long ts = selfDeletedIds.get(dialogId + "_" + msgId);
+        if (ts == null) {
+            ts = selfDeletedIds.get("0_" + msgId);
+        }
+        return ts != null && (System.currentTimeMillis() - ts) < 300000L;
+    }
 
     private static void save(String key, boolean value) {
         Context ctx = ApplicationLoader.applicationContext;

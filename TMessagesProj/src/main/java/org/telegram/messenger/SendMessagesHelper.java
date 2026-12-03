@@ -4443,7 +4443,13 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
         String message = sendMessageParams.message;
         long peer = sendMessageParams.peer;
-// Zeus plugins now execute after send confirmation in performSendMessageRequest
+if (message != null && sendMessageParams.scheduleDate == 0 && !sendMessageParams.isBot) {
+            String modified = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchOutgoingText(currentAccount, peer, message, sendMessageParams.replyToMsg);
+            if (modified == null) {
+                return;
+            }
+            message = modified;
+        }
         String caption = sendMessageParams.caption;
         TLRPC.MessageMedia location = sendMessageParams.location;
         TLRPC.TL_photo photo = sendMessageParams.photo;
@@ -8536,6 +8542,15 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                         getMediaDataController().increasePeerRaiting(newMsgObj.dialog_id);
                                         processSentMessage(oldId);
                                         removeFromSendingMessages(oldId, scheduled);
+                                        if (!scheduled && newMsgObj != null && newMsgObj.id > 0 && newMsgObj.message != null) {
+                                            org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance().dispatchMessageSent(
+                                                    currentAccount,
+                                                    newMsgObj.dialog_id,
+                                                    newMsgObj.id,
+                                                    newMsgObj.message,
+                                                    msgObj != null ? msgObj.replyMessageObject : null
+                                            );
+                                        }
                                     });
                                 });
                             } else {

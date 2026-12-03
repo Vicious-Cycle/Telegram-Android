@@ -9615,6 +9615,9 @@ public class MessagesController extends BaseController implements NotificationCe
         if ((messages == null || messages.isEmpty()) && taskId == 0) {
             return;
         }
+        if (!cacheOnly && messages != null && !messages.isEmpty()) {
+            ZeusConfig.recordSelfDeleted(dialogId, messages);
+        }
         ArrayList<Integer> toSend = null;
         long channelId;
         if (taskId == 0) {
@@ -17925,6 +17928,9 @@ public class MessagesController extends BaseController implements NotificationCe
             ArrayList<Integer> keepIds = new ArrayList<>();
             for (int i = 0; i < ids.size(); i++) {
                 int id = ids.get(i);
+                if (ZeusConfig.isSelfDeleted(dialogId, id) || ZeusConfig.isSelfDeleted(-channelId, id)) {
+                    continue;
+                }
                 MessageObject m = dialogMessagesByIds.get(id);
                 if (m == null || !m.isOutOwner()) {
                     keepIds.add(id);
@@ -21650,6 +21656,9 @@ public class MessagesController extends BaseController implements NotificationCe
                     ArrayList<Integer> keepIds = new ArrayList<>();
                     for (int i = 0; i < arrayList.size(); i++) {
                         int id = arrayList.get(i);
+                        if (ZeusConfig.isSelfDeleted(key, id) || ZeusConfig.isSelfDeleted(-chId, id)) {
+                            continue;
+                        }
                         MessageObject m = dialogMessagesByIds.get(id);
                         if (m == null || !m.isOutOwner()) {
                             keepIds.add(id);
@@ -22375,6 +22384,12 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
         getNotificationCenter().postNotificationName(NotificationCenter.didReceiveNewMessages, dialogId, messages, scheduled, mode);
+        if (!scheduled && messages != null) {
+            org.telegram.messenger.zeus.plugins.ZeusPluginManager pm = org.telegram.messenger.zeus.plugins.ZeusPluginManager.getInstance();
+            for (int i = 0; i < messages.size(); i++) {
+                pm.dispatchNewMessage(currentAccount, messages.get(i));
+            }
+        }
 
         if (lastMessage == null || scheduled) {
             return false;

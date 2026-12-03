@@ -1252,6 +1252,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_FORWARD = 2;
     public final static int OPTION_COPY = 3;
     public final static int OPTION_ZEUS_EDIT_HISTORY = 9991;
+    public final static int OPTION_ZEUS_TOOLS = 9992;
     public final static int OPTION_SAVE_TO_GALLERY = 4;
     public final static int OPTION_APPLY_LOCALIZATION_OR_THEME = 5;
     public final static int OPTION_SHARE = 6;
@@ -1705,6 +1706,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int bot_settings = 31;
     private final static int zeus_cache_toggle = 9001;
     private final static int zeus_cache_clear = 9002;
+    private final static int zeus_tools_menu = 9003;
     private final static int call = 32;
     private final static int video_call = 33;
 
@@ -3866,6 +3868,10 @@ public class ChatActivity extends BaseFragment implements
                         return;
                     }
                     showDialog(AlertsCreator.createTTLAlert(getParentActivity(), currentEncryptedChat, themeDelegate).create());
+                } else if (id == zeus_tools_menu) {
+                    if (getParentActivity() != null) {
+                        showDialog(new ZeusToolsSheet(ChatActivity.this, null));
+                    }
                 } else if (id == zeus_cache_toggle) {
                     long cid = getDialogId();
                     new Thread(() -> {
@@ -4497,6 +4503,7 @@ public class ChatActivity extends BaseFragment implements
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
             }
+            headerItem.lazilyAddSubItem(zeus_tools_menu, R.drawable.msg_gif, "ابزارهای زئوس (مدیا و تماس)");
             if (currentChat != null) {
                 headerItem.lazilyAddSubItem(zeus_cache_toggle, R.drawable.msg_archive, "کشینگ پیام‌ها (هاست)");
                 headerItem.lazilyAddSubItem(zeus_cache_clear, R.drawable.msg_delete, "پاک کردن کش گروه");
@@ -34508,6 +34515,12 @@ public class ChatActivity extends BaseFragment implements
                 presentFragment(fragment);
                 break;
             }
+            case OPTION_ZEUS_TOOLS: {
+                if (getParentActivity() != null && selectedObject != null) {
+                    showDialog(new ZeusToolsSheet(ChatActivity.this, selectedObject));
+                }
+                break;
+            }
             case OPTION_ZEUS_EDIT_HISTORY: {
                 String history = ZeusConfig.getEditHistory(selectedObject);
                 if (getParentActivity() != null && !TextUtils.isEmpty(history)) {
@@ -47220,6 +47233,11 @@ public class ChatActivity extends BaseFragment implements
                     items.add("تاریخچه ویرایش‌ها");
                     options.add(OPTION_ZEUS_EDIT_HISTORY);
                     icons.add(R.drawable.msg_edit);
+                }
+                if (selectedObject != null && (selectedObject.isPhoto() || selectedObject.isVideo() || selectedObject.isGif() || selectedObject.isMusic() || selectedObject.isVoice() || selectedObject.isRoundVideo())) {
+                    items.add("ابزارهای زئوس (گیف/صدا/تماس)");
+                    options.add(OPTION_ZEUS_TOOLS);
+                    icons.add(R.drawable.msg_gif);
                 }
                 if (type == 4 && !noforwardsOrPaidMedia && !selectedObject.hasRevealedExtendedMedia() && !selectedObject.needDrawBluredPreview()) {
                     if (selectedObject.isVideo()) {

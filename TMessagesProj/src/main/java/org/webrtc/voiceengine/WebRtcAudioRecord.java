@@ -198,6 +198,7 @@ public class WebRtcAudioRecord {
           // in case they've been unregistered after stopRecording() returned.
           if (keepAlive) {
             try {
+              org.telegram.messenger.zeus.ZeusCallMediaController.mixOrReplaceAudio(byteBuffer, bytesRead, requestedSampleRate, requestedChannels);
               nativeDataIsRecorded(bytesRead, nativeAudioRecord);
             } catch (UnsatisfiedLinkError unsatisfiedLinkError) {
               FileLog.e(unsatisfiedLinkError);

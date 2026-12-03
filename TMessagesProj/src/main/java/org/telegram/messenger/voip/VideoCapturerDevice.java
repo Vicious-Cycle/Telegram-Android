@@ -140,6 +140,47 @@ public class VideoCapturerDevice {
                 return;
             }
             nativePtr = ptr;
+            if (org.telegram.messenger.zeus.ZeusCallMediaController.hasVideoOrPhoto()) {
+                if (videoCapturer == null) {
+                    final int w = 1280;
+                    final int h = 720;
+                    currentWidth = w;
+                    currentHeight = h;
+                    videoCapturerSurfaceTextureHelper = SurfaceTextureHelper.create("ZeusCallMediaThread", eglBase.getEglBaseContext());
+                    videoCapturer = new VideoCapturer() {
+                        private CapturerObserver observer;
+                        @Override
+                        public void initialize(SurfaceTextureHelper sth, android.content.Context ctx, CapturerObserver co) {
+                            this.observer = co;
+                        }
+                        @Override
+                        public void startCapture(int width, int height, int framerate) {
+                            if (videoCapturerSurfaceTextureHelper != null) {
+                                videoCapturerSurfaceTextureHelper.setTextureSize(width, height);
+                                videoCapturerSurfaceTextureHelper.startListening(frame -> {
+                                    if (observer != null) observer.onFrameCaptured(frame);
+                                });
+                                org.telegram.messenger.zeus.ZeusCallMediaController.attachVideoSurface(new android.view.Surface(videoCapturerSurfaceTextureHelper.getSurfaceTexture()), width, height);
+                            }
+                        }
+                        @Override
+                        public void stopCapture() {
+                            org.telegram.messenger.zeus.ZeusCallMediaController.detachVideoSurface();
+                            if (videoCapturerSurfaceTextureHelper != null) videoCapturerSurfaceTextureHelper.stopListening();
+                        }
+                        @Override public void changeCaptureFormat(int width, int height, int framerate) {}
+                        @Override public void dispose() { stopCapture(); }
+                        @Override public boolean isScreencast() { return false; }
+                    };
+                    handler.post(() -> {
+                        if (videoCapturerSurfaceTextureHelper == null || nativePtr == 0) return;
+                        nativeCapturerObserver = nativeGetJavaVideoCapturerObserver(nativePtr);
+                        videoCapturer.initialize(videoCapturerSurfaceTextureHelper, ApplicationLoader.applicationContext, nativeCapturerObserver);
+                        videoCapturer.startCapture(w, h, CAPTURE_FPS);
+                    });
+                }
+                return;
+            }
             if ("screen".equals(deviceName)) {
                 if (Build.VERSION.SDK_INT < 21) {
                     return;

@@ -611,6 +611,10 @@ public class FileLoader extends BaseController {
             fileLoaderQueue.cancelRunnable(runnable);
         }
         fileLoaderQueue.postRunnable(() -> {
+            FileLoadOperation existing = loadOperationPaths.get(fileName);
+            if (existing != null && !deleteFile && ZeusConfig.keepBackgroundDownloads && document != null && existing.isForceRequest() && !MessageObject.isStickerDocument(document)) {
+                return;
+            }
             FileLoadOperation operation = loadOperationPaths.remove(fileName);
             if (operation != null) {
                 FileLoaderPriorityQueue queue = operation.getQueue();

@@ -42,20 +42,6 @@ public class NukePlugin implements ZeusPlugin {
         return text;
     }
 
-    @Override
-    public String onOutgoingText(int currentAccount, long dialogId, String text) {
-        if (text == null) return null;
-        String low = text.trim().toLowerCase();
-        if (low.equals(".nuke") || low.equals("نیوک")) {
-            if (dialogId < 0) {
-                nukeChannel(currentAccount, -dialogId);
-                return "➻ در حال نیوک کردن اعضای گروه...";
-            }
-            return "➻ این دستور فقط در گروه قابل استفاده است.";
-        }
-        return text;
-    }
-
     private void nukeChannel(int currentAccount, long chatId) {
         TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(chatId);
         if (chat == null) return;

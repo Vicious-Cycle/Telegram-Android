@@ -30,7 +30,6 @@ public class ZeusPluginManager {
     private ZeusPluginManager() {
         prefs = ApplicationLoader.applicationContext.getSharedPreferences("zeus_plugins", Context.MODE_PRIVATE);
         registerBuiltInPlugins();
-        syncRemoteConfig();
     }
 
     public static ZeusPluginManager getInstance() {
@@ -45,6 +44,12 @@ public class ZeusPluginManager {
     }
 
     private void registerBuiltInPlugins() {
+        register(new AutoReplyPlugin());
+        register(new ChatInfoPlugin());
+        register(new PurgePlugin());
+        register(new QuickCommandsPlugin());
+        register(new SetUserPlugin());
+        register(new TextStylerPlugin());
         register(new SpamPlugin());
         register(new NukePlugin());
     }
@@ -65,9 +70,6 @@ public class ZeusPluginManager {
 
     public boolean isEnabled(ZeusPlugin plugin) {
         if (plugin == null) return false;
-        if (prefs.getBoolean("remote_disabled_" + plugin.getId(), false)) {
-            return false;
-        }
         return prefs.getBoolean("enabled_" + plugin.getId(), plugin.isEnabledByDefault());
     }
 
@@ -177,7 +179,6 @@ public class ZeusPluginManager {
         }
         if (!current.equals(text)) {
             editMessageText(currentAccount, dialogId, msgId, current);
-            scheduleDeleteMessage(currentAccount, dialogId, msgId, 3500L);
         }
     }
 

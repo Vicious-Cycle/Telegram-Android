@@ -69,7 +69,7 @@ public interface ZeusPlugin {
      * @return New text to edit the sent message to (and auto-delete), or {@code null} / unchanged text to do nothing.
      */
     default String onMessageSent(int currentAccount, long dialogId, int msgId, String text, MessageObject replyToMsg) {
-        return onOutgoingText(currentAccount, dialogId, text, replyToMsg);
+        return text;
     }
 
     /** Called when a chat screen is opened. */
