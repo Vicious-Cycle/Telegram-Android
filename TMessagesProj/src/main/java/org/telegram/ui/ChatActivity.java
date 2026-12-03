@@ -47220,7 +47220,7 @@ public class ChatActivity extends BaseFragment implements
                     items.add("ابزارهای FFmpeg (گیف / صدا / برش)");
                     options.add(OPTION_ZEUS_TOOLS);
                     icons.add(R.drawable.msg_gif);
-                    items.add("پخش در تماس فعال (کال)");
+                    items.add("پخش در کال");
                     options.add(OPTION_ZEUS_PLAY_IN_CALL);
                     icons.add(R.drawable.msg_videocall);
                 }
