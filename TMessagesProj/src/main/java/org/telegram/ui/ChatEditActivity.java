@@ -1332,7 +1332,7 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
                     builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
                     AlertDialog dialog = builder.create();
                     showDialog(dialog);
-                    TextView button = (TextView) dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                    android.widget.TextView button = (android.widget.TextView) dialog.getButton(AlertDialog.BUTTON_POSITIVE);
                     if (button != null) {
                         button.setTextColor(Theme.getColor(Theme.key_text_RedRegular));
                     }

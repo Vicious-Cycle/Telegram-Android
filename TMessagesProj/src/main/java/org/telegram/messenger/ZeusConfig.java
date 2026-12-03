@@ -309,7 +309,7 @@ public class ZeusConfig {
                 String path = src.getAbsolutePath();
                 AndroidUtilities.runOnUIThread(() -> {
                     if (isVoice) {
-                        SendMessagesHelper.prepareSendingDocument(AccountInstance.getInstance(currentAccount), path, path, null, null, mime, selfId, null, null, null, null, null, true, 0, null, null, 0, false);
+                        SendMessagesHelper.prepareSendingDocument(AccountInstance.getInstance(currentAccount), path, path, null, null, mime, selfId, null, null, null, null, null, true, 0, null, null, false);
                     } else if (isVideo) {
                         SendMessagesHelper.prepareSendingVideo(AccountInstance.getInstance(currentAccount), path, null, null, null, selfId, null, null, null, null, null, 0, null, true, 0, 0, false, false, null, null, 0, 0);
                     } else {

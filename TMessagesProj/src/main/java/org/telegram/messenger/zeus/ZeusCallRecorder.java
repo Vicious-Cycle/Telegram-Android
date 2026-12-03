@@ -135,7 +135,7 @@ public class ZeusCallRecorder {
                 ArrayList<String> originalPaths = new ArrayList<>();
                 originalPaths.add(fileToSend.getAbsolutePath());
                 String caption = peer.isEmpty() ? "📞 ضبط تماس" : ("📞 ضبط تماس (" + peer + ")");
-                SendMessagesHelper.prepareSendingDocument(
+                SendMessagesHelper.prepareSendingDocuments(
                         AccountInstance.getInstance(account),
                         paths,
                         originalPaths,
@@ -153,7 +153,8 @@ public class ZeusCallRecorder {
                         null,
                         null,
                         0,
-                        false
+                        false,
+                        0
                 );
             } catch (Throwable t) {
                 FileLog.e("ZeusCallRecorder send error", t);
