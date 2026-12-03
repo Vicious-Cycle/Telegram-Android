@@ -3370,6 +3370,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+            final ActionBarMenuItem zeusDownloadsItem = menu.addItem(999, R.drawable.msg_download);
+            zeusDownloadsItem.setIconColor(Theme.getColor(Theme.key_actionBarDefaultIcon));
+            zeusDownloadsItem.setContentDescription("مدیریت دانلودها");
+            zeusDownloadsItem.setOnClickListener(v -> presentFragment(new ZeusDownloadsActivity()));
+
             final ActionBarMenuItem zeusGhostItem = menu.addItem(998, R.drawable.ghost);
             zeusGhostItem.setIconColor(org.telegram.messenger.ZeusConfig.ghostMode ? 0xFF4ADE80 : Theme.getColor(Theme.key_actionBarDefaultIcon));
             zeusGhostItem.setContentDescription("حالت روح");

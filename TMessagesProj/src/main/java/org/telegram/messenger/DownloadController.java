@@ -1501,6 +1501,7 @@ public class DownloadController extends BaseController implements NotificationCe
                 });
             }
             getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
+            updateZeusDownloadService();
         });
     }
 
@@ -1532,6 +1533,7 @@ public class DownloadController extends BaseController implements NotificationCe
                     putToUnviewedDownloads(parentObject);
                 }
                 getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
+                updateZeusDownloadService();
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
                     try {
                         String req = String.format(Locale.ENGLISH, "UPDATE downloading_documents SET state = 1, date = %d WHERE hash = %d AND id = %d", System.currentTimeMillis(), parentObject.getDocument().dc_id,  parentObject.getDocument().id);
@@ -1565,6 +1567,7 @@ public class DownloadController extends BaseController implements NotificationCe
             }
             if (removed) {
                 getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
+                updateZeusDownloadService();
                 if (reason == 0) {
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, LocaleController.formatString("MessageNotFound", R.string.MessageNotFound));
                 } else if (reason == -1) {
@@ -1609,6 +1612,7 @@ public class DownloadController extends BaseController implements NotificationCe
             unviewedDownloads.remove(messageId);
             if (unviewedDownloads.size() == 0) {
                 getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
+                updateZeusDownloadService();
             }
         }
     }
@@ -1769,5 +1773,57 @@ public class DownloadController extends BaseController implements NotificationCe
             preset = getCurrentMobilePreset();
         }
         return preset.preloadStories;
+    }
+
+    public boolean zeusDownloadsPaused = false;
+
+    public void updateZeusDownloadService() {
+        if (downloadingFiles.isEmpty()) {
+            zeusDownloadsPaused = false;
+            org.telegram.messenger.zeus.ZeusDownloadService.stopService();
+            return;
+        }
+        MessageObject current = downloadingFiles.get(0);
+        String name = FileLoader.getDocumentFileName(current.getDocument());
+        if (name == null || name.isEmpty()) {
+            name = "فایل در حال دانلود";
+        }
+        String subtitle = downloadingFiles.size() > 1
+                ? name + " (+" + (downloadingFiles.size() - 1) + " فایل دیگر)"
+                : name;
+        if (zeusDownloadsPaused) {
+            org.telegram.messenger.zeus.ZeusDownloadService.startOrUpdate("دانلود متوقف شده", subtitle, 0, true);
+        } else {
+            org.telegram.messenger.zeus.ZeusDownloadService.startOrUpdate(
+                    "در حال دانلود (" + downloadingFiles.size() + ")",
+                    subtitle,
+                    -1,
+                    false
+            );
+        }
+    }
+
+    public void pauseAllDownloads() {
+        zeusDownloadsPaused = true;
+        for (int i = 0; i < downloadingFiles.size(); i++) {
+            MessageObject msg = downloadingFiles.get(i);
+            if (msg.getDocument() != null) {
+                getFileLoader().cancelLoadFile(msg.getDocument());
+            }
+        }
+        updateZeusDownloadService();
+        getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
+    }
+
+    public void resumeAllDownloads() {
+        zeusDownloadsPaused = false;
+        for (int i = 0; i < downloadingFiles.size(); i++) {
+            MessageObject msg = downloadingFiles.get(i);
+            if (msg.getDocument() != null) {
+                getFileLoader().loadFile(msg.getDocument(), msg, FileLoader.PRIORITY_NORMAL_UP, 0);
+            }
+        }
+        updateZeusDownloadService();
+        getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
     }
 }
