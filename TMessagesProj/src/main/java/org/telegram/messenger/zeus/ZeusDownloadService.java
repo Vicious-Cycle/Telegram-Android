@@ -161,7 +161,7 @@ public class ZeusDownloadService extends Service {
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setProgress(100, Math.max(0, Math.min(100, progress)), progress < 0)
                 .addAction(
-                        paused ? R.drawable.msg_play : R.drawable.msg_pause,
+                        paused ? R.drawable.ic_play : R.drawable.ic_pause,
                         paused ? "ادامه" : "توقف",
                         togglePending
                 );

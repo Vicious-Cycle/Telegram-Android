@@ -72,10 +72,10 @@ public class ZeusDownloadsActivity extends BaseFragment implements NotificationC
                     DownloadController dc = getDownloadController();
                     if (dc.zeusDownloadsPaused) {
                         dc.resumeAllDownloads();
-                        BulletinFactory.of(ZeusDownloadsActivity.this).createSimpleBulletin(R.drawable.msg_play, "همه دانلودها ادامه یافتند").show();
+                        BulletinFactory.of(ZeusDownloadsActivity.this).createSimpleBulletin(R.drawable.ic_play, "همه دانلودها ادامه یافتند").show();
                     } else {
                         dc.pauseAllDownloads();
-                        BulletinFactory.of(ZeusDownloadsActivity.this).createSimpleBulletin(R.drawable.msg_pause, "همه دانلودها متوقف شدند").show();
+                        BulletinFactory.of(ZeusDownloadsActivity.this).createSimpleBulletin(R.drawable.ic_pause, "همه دانلودها متوقف شدند").show();
                     }
                     updateList();
                 } else if (id == MENU_CLEAR_RECENT) {
@@ -90,7 +90,7 @@ public class ZeusDownloadsActivity extends BaseFragment implements NotificationC
         });
 
         ActionBarMenu menu = actionBar.createMenu();
-        menu.addItem(MENU_TOGGLE_ALL, R.drawable.msg_pause);
+        menu.addItem(MENU_TOGGLE_ALL, R.drawable.ic_pause);
         menu.addItem(MENU_CLEAR_RECENT, R.drawable.msg_delete);
 
         FrameLayout frameLayout = new FrameLayout(context);
@@ -222,7 +222,7 @@ public class ZeusDownloadsActivity extends BaseFragment implements NotificationC
                 holder.itemView.setOnClickListener(v -> {
                     File path = getFileLoader().getPathToMessage(msg.messageOwner);
                     if (path != null && path.exists()) {
-                        ZeusConfig.saveMediaToZeusFolder(context, msg, path);
+                        ZeusConfig.saveMediaToZeusFolder(context, currentAccount, msg);
                         BulletinFactory.of(ZeusDownloadsActivity.this).createSimpleBulletin(R.drawable.msg_download, "در پوشه Zeus Messenger ذخیره شد").show();
                     } else {
                         BulletinFactory.of(ZeusDownloadsActivity.this).createErrorBulletin("فایل در حافظه موقت پیدا نشد").show();
